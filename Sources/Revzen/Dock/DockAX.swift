@@ -31,7 +31,8 @@ final class DockAX: Sendable {
     /// Binds to the running Dock process. Call again when the Dock relaunches.
     @MainActor
     func attach() {
-        let pid = NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID).first?.processIdentifier
+        let pid = NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID)
+            .last { !$0.isTerminated }?.processIdentifier
         let bound = pid.map { Process(pid: $0, element: AXElement.application($0)) }
         process.withLock { $0 = bound }
         refreshBand()

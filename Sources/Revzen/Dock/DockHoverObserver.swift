@@ -9,37 +9,68 @@ final class DockHoverObserver {
     private let onHover: @MainActor (DockItem?) -> Void
     private var observer: AXObserver?
     private var list: AXElement?
+    private var retry: Task<Void, Never>?
+
+    private static let retryInterval: Duration = .milliseconds(500)
+    private static let retryCount = 40
 
     init(dock: DockAX, onHover: @escaping @MainActor (DockItem?) -> Void) {
         self.dock = dock
         self.onHover = onHover
     }
 
-    /// Registers with the current Dock process. Call again after the Dock relaunches.
+    /// Registers with the current Dock process. Call again after the Dock
+    /// relaunches. A Dock that just launched has no icon list yet, so a
+    /// failed registration is tried again for a while.
     func start() {
         stop()
+        if let problem = register() {
+            DebugLog.event(.hover, "\(problem), trying again")
+            retry = Task { [weak self] in await self?.registerLater() }
+        }
+    }
+
+    private func registerLater() async {
+        var problem: String?
+        for _ in 0..<Self.retryCount {
+            do {
+                try await Task.sleep(for: Self.retryInterval)
+            } catch {
+                return  // cancelled by stop()
+            }
+            problem = register()
+            guard problem != nil else {
+                dock.refreshBand()
+                return
+            }
+        }
+        DebugLog.error(.hover, "\(problem ?? "no attempt was made"), hover previews are off")
+    }
+
+    /// Returns nil on success, otherwise the reason of the failure.
+    private func register() -> String? {
         guard let pid = dock.pid, let list = dock.iconList() else {
-            DebugLog.error(.hover, "the Dock icon list is not available, hover previews are off")
-            return
+            return "the Dock icon list is not available"
         }
         var created: AXObserver?
         guard AXObserverCreate(pid, dockHoverCallback, &created) == .success, let created else {
-            DebugLog.error(.hover, "creating the Dock AX observer failed")
-            return
+            return "creating the Dock AX observer failed"
         }
         let refcon = Unmanaged.passUnretained(self).toOpaque()
         let result = AXObserverAddNotification(created, list.raw, kAXSelectedChildrenChangedNotification as CFString, refcon)
         guard result == .success else {
-            DebugLog.error(.hover, "observing Dock hover failed: AXError \(result.rawValue)")
-            return
+            return "observing Dock hover failed: AXError \(result.rawValue)"
         }
         CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(created), .commonModes)
         observer = created
         self.list = list
         DebugLog.event(.hover, "observing Dock hover, pid \(pid)")
+        return nil
     }
 
     func stop() {
+        retry?.cancel()
+        retry = nil
         if let observer, let list {
             AXObserverRemoveNotification(observer, list.raw, kAXSelectedChildrenChangedNotification as CFString)
             CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .commonModes)

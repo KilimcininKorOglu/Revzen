@@ -115,6 +115,9 @@ final class AppDirectory: Sendable {
 @MainActor
 final class WorkspaceObserver {
     private var tokens: [NSObjectProtocol] = []
+    /// Reports each new Dock process. The Dock is an `LSUIElement` app, and
+    /// macOS posts no launch notification for those.
+    private var dockLaunch: NSKeyValueObservation?
 
     init(directory: AppDirectory, dock: DockAX, onDockRelaunch: @escaping @MainActor () -> Void) {
         let workspace = NSWorkspace.shared
@@ -123,11 +126,6 @@ final class WorkspaceObserver {
         let center = workspace.notificationCenter
         let didLaunch: @MainActor (NSRunningApplication) -> Void = { app in
             DebugLog.event(.workspace, "launched \(app.logName)")
-            if app.bundleIdentifier == DockAX.bundleID {
-                DebugLog.event(.workspace, "the Dock relaunched")
-                dock.attach()
-                onDockRelaunch()
-            }
             directory.didLaunch(app)
         }
         let didTerminate: @MainActor (NSRunningApplication) -> Void = { app in
@@ -151,9 +149,19 @@ final class WorkspaceObserver {
                 MainActor.assumeIsolated { handler(app) }
             }
         }
+        dockLaunch = workspace.observe(\.runningApplications, options: .new) { _, change in
+            guard change.newValue?.contains(where: { $0.bundleIdentifier == DockAX.bundleID }) == true else { return }
+            Task { @MainActor in
+                DebugLog.event(.workspace, "the Dock launched")
+                dock.attach()
+                onDockRelaunch()
+            }
+        }
     }
 
     func invalidate() {
+        dockLaunch?.invalidate()
+        dockLaunch = nil
         tokens.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
         tokens = []
     }

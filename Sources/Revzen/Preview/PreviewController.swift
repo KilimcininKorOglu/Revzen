@@ -41,6 +41,8 @@ final class PreviewController {
 
     /// Re-registers the hover observer with a relaunched Dock.
     func dockRelaunched() {
+        // The icons of the old Dock process are gone.
+        hoverState = HoverState()
         hide(reason: "the Dock relaunched")
         hover.start()
     }
