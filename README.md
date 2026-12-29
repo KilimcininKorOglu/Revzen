@@ -4,11 +4,18 @@
 
 # Revzen
 
-Revzen brings Windows-style taskbar behavior to the macOS Dock. It runs as a menu bar app.
+Revzen brings Windows-style taskbar behavior to the macOS Dock: click an icon to minimize and restore a window, hover it to preview the app's windows, and scroll over it to switch between them. It runs as a menu bar app.
 
 ![Window previews of Visual Studio Code over the Dock](docs/preview.png)
 
+## Requirements
+
+- macOS 15 or later
+- An Apple silicon or Intel Mac
+
 ## Install
+
+With [Homebrew](https://brew.sh):
 
 ```
 brew install --cask KilimcininKorOglu/tap/revzen
@@ -16,53 +23,112 @@ brew install --cask KilimcininKorOglu/tap/revzen
 
 Or download `Revzen.dmg` from the [latest release](https://github.com/KilimcininKorOglu/Revzen/releases/latest) and drag Revzen to Applications.
 
+## First launch
+
+Revzen has no Dock icon. Look for its icon in the menu bar.
+
+Revzen needs two permissions:
+
+| Permission       | Used for                                  | How to grant it                                                                        |
+|------------------|-------------------------------------------|----------------------------------------------------------------------------------------|
+| Accessibility    | Dock clicks, scrolling and window control | Revzen asks for it at launch. The Dock features start once you grant it.               |
+| Screen Recording | The window images in the previews         | Choose "Grant Screen Recording Access…" in the menu bar menu, or "Grant…" in Settings. |
+
+Without Screen Recording, the previews show the app icon instead of the window images.
+
+Revzen turns on launch at login once, on the first launch. If you turn it off in Settings, it stays off.
+
 ## Features
 
-- **Click to minimize.** Click the icon of the active app to minimize its focused window. Click it again to restore that window. If you switch to another window of the app in between, the next click minimizes that window instead. Modified clicks (Command, Option, Control, Shift) keep their Dock meaning.
-- **Window previews.** Hover a Dock icon to see a preview of each window of the app, with the window title under it. The previews are in alphabetical order of the titles. Click a preview to bring that window to the front, restoring it when minimized.
-- **Close from the preview.** Close a window with the "x" in the corner of its preview, or with a middle click on the preview. The app may still ask to save changes.
-- **Minimized windows.** Minimized windows appear in the preview with their last image. When macOS cannot supply that image, the preview shows the last image Revzen took of the window: during previews, before a Dock click minimizes a window, of the focused window when an app stops being active, and every 10 seconds of the focused window of the active app. Without either image, the tile shows the app icon.
-- **Scroll to switch.** Scroll over a Dock icon to bring the app's windows to the front one after another, in the order they were created.
-- **Spaces.** Optionally show windows from other Spaces in the preview.
-- **Updates.** Revzen finds new releases and installs them in place (see [Updates](#updates)).
-- **Settings.** Preview delay, excluded apps, other Spaces, launch at login, the automatic update check and debug logging. Revzen does nothing for an excluded app: the Dock handles its clicks, and it gets no preview or scroll switching.
-- **Appearance.** The preview panel and the Settings window use system materials and colors, so they follow the light and dark appearance.
+### Click to minimize
 
-## Requirements
+- Click the Dock icon of the active app to minimize its focused window. Click again to restore that window.
+- If you switch to another window of the app in between, the next click minimizes that window instead.
+- Clicks with Command, Option, Control or Shift keep their Dock meaning. So do clicks on the icon of an app that is not active.
 
-- macOS 15 or later
-- Accessibility permission: Dock clicks, scroll handling and window control
-- Screen Recording permission: window previews
+### Window previews
 
-Revzen asks for both permissions on first launch. You can also grant them from the menu bar menu or the Settings window.
+- Hover a Dock icon to see a preview of each window of the app, in alphabetical order of the titles. With the preview open, move to another icon to switch to its windows at once.
+- Click a preview to bring that window to the front. A minimized window is restored.
+- To close a window, point at its preview and click the "x" in the corner, or middle-click the preview. The app may still ask you to save changes.
+- Minimized windows appear dimmed, with their last image. A window without an available image shows the app icon.
+- Right-click an icon to open its Dock menu as usual. The preview stays hidden until the pointer leaves the icon.
 
-Launch at login is on by default. The first launch registers Revzen as a login item once. If you turn it off, it stays off.
+### Scroll to switch
+
+- Scroll over a Dock icon to bring the app's windows to the front one after another, in the order they were created.
+- Minimized windows are included and restored. Windows on other Spaces are not included.
+
+### Several copies of one app
+
+When an app runs more than once, each of its Dock icons controls the windows of its own copy.
+
+## Settings
+
+Choose "Settings…" in the menu bar menu.
+
+| Setting                         | Default | Effect                                                                                                       |
+|---------------------------------|---------|--------------------------------------------------------------------------------------------------------------|
+| Launch at login                 | On      | Starts Revzen when you log in. macOS may ask you to allow it in Login Items.                                 |
+| Preview delay                   | 100 ms  | The time between hovering an icon and showing its windows, from 0 to 2000 ms.                                |
+| Show windows from other Spaces  | Off     | Adds the windows on other Spaces to the previews.                                                            |
+| Excluded Apps                   | None    | Revzen leaves these apps alone: the Dock handles their clicks, and they get no previews or scroll switching. |
+| Check for updates automatically | On      | Asks GitHub for a new release once a day.                                                                    |
+| Debug logging                   | Off     | Records what Revzen does, for a problem report (see [Report a problem](#report-a-problem)).                  |
+
+Revzen follows the light and dark appearance of macOS.
 
 ## Updates
 
-Revzen checks GitHub for a new release once a day. Choose "Check for Updates…" in the menu bar menu to check at once. You can turn the daily check off in Settings.
+When the daily check finds a new release, a window shows its release notes. To check at once, choose "Check for Updates…" in the menu bar menu.
 
-When a new release is available, a window shows its release notes. Revzen downloads the release and verifies it before it replaces the running app. During the download, a progress bar shows the size received and the total size:
+1. Click "Download and Install". Revzen downloads the release and verifies it.
+2. Click "Install and Relaunch". Revzen quits, installs the update and opens again. If your account cannot write to the folder that holds Revzen, macOS asks for an administrator password.
+
+Revzen installs a release only when all of these checks pass:
 
 - The download matches the checksum that GitHub recorded for the release.
 - The download carries a valid signature from the Revzen release key.
 - The app is signed by the developer and notarized by Apple.
 
-A failed check stops the update and shows the reason. When Revzen is in a folder that your account cannot write, macOS asks for an administrator password. Homebrew users can also update with `brew upgrade --cask revzen`.
+If a check fails, Revzen keeps the installed version and shows the reason.
 
-## Diagnostics
+With Homebrew, you can also run `brew upgrade --cask revzen`. A plain `brew upgrade` can skip Revzen, because Revzen updates itself.
 
-To report a problem, turn on Settings > Diagnostics > Debug logging and reproduce the problem. Revzen writes every Dock click, hover, scroll, preview, window and update event to `~/Library/Logs/Revzen/revzen.log`. "Show in Finder" opens the folder. The log includes the window titles and names of other apps, so only your user account can read it. Check the file before you share it, and delete it with "Delete Log" when you no longer need it. Turning debug logging off keeps the file. Debug logging is off by default and turns off again when Revzen quits, so turn it on again after a restart. When the file grows past 5 MB, Revzen renames it to `revzen.log.1` and starts a new file, so the logs use at most about 10 MB.
+## Report a problem
+
+1. Turn on Settings > Diagnostics > Debug logging.
+2. Reproduce the problem.
+3. Click "Show in Finder" to find the log, `~/Library/Logs/Revzen/revzen.log`.
+4. Check the log before you share it: it contains the window titles and names of other apps.
+5. Open an [issue](https://github.com/KilimcininKorOglu/Revzen/issues) and describe what you did and what happened.
+6. Click "Delete Log" when you no longer need the log.
+
+Only your user account can read the log. Debug logging turns off when Revzen quits, but the log file stays until you delete it. When the file passes 5 MB, Revzen renames it to `revzen.log.1` and starts a new one, so the logs use at most about 10 MB.
+
+## Uninstall
+
+With Homebrew:
+
+```
+brew uninstall --cask revzen
+```
+
+Add `--zap` to also delete the settings and the downloaded updates.
+
+Without Homebrew, turn off "Launch at login" in Settings, quit Revzen and move it from Applications to the Trash.
+
+If you used debug logging, also delete `~/Library/Logs/Revzen`.
 
 ## Compatibility
 
-Revzen uses private macOS interfaces for window images, minimized windows and other Spaces, as similar Dock tools do. A future macOS update can remove them. The preview then shows the app icon or an earlier image instead of the current window image, and lists only the current Space.
+Revzen uses private macOS interfaces for window images, minimized windows and other Spaces, as similar Dock tools do. A future macOS update can remove them. Revzen then still starts, but the previews can show the app icon or an earlier image, and list only the current Space.
 
-Revzen is not available in the Mac App Store, because the Accessibility permission it needs is not allowed for sandboxed apps.
+Revzen is not available in the Mac App Store, because sandboxed apps cannot use the Accessibility permission it needs.
 
 ## Development
 
-See [DEVELOPMENT.md](DEVELOPMENT.md) for building, testing, the project structure and the release process.
+See [DEVELOPMENT.md](DEVELOPMENT.md) for building, testing, the project structure and the release process. [CHANGELOG.md](CHANGELOG.md) lists the changes in each release.
 
 ## License
 
