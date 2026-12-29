@@ -56,13 +56,22 @@ final class AppDirectory: Sendable {
 
     @MainActor
     func reload(from workspace: NSWorkspace) {
-        let apps = workspace.runningApplications.compactMap(Self.record)
+        refreshApps(from: workspace)
         let frontmost = workspace.frontmostApplication?.processIdentifier
         state.withLock {
-            $0.appsByURL = Dictionary(grouping: apps, by: \.bundleURL)
             $0.frontmostPID = frontmost
             $0.activationGeneration += 1
         }
+    }
+
+    /// Reads the running apps again. macOS posts no launch notification for
+    /// an `LSUIElement` app, and none when such an app gets a Dock icon
+    /// later, so an icon without a known app asks for this. The frontmost
+    /// app and the activation count stay as they are.
+    @MainActor
+    func refreshApps(from workspace: NSWorkspace) {
+        let apps = workspace.runningApplications.compactMap(Self.record)
+        state.withLock { $0.appsByURL = Dictionary(grouping: apps, by: \.bundleURL) }
     }
 
     @MainActor

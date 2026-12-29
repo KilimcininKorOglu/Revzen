@@ -78,8 +78,17 @@ final class PreviewController {
         updateTracking()
     }
 
+    /// The app of the icon. An app can get its Dock icon without a launch
+    /// notification, so an unknown one is looked up again. The pointer is on
+    /// the icon before any click or scroll, so those find the app too.
+    private func runningApp(for item: DockItem) -> RunningApp? {
+        if let app = dock.runningApp(for: item, in: directory) { return app }
+        directory.refreshApps(from: .shared)
+        return dock.runningApp(for: item, in: directory)
+    }
+
     private func schedule(_ item: DockItem) {
-        guard let app = dock.runningApp(for: item, in: directory), !directory.isExcluded(app) else {
+        guard let app = runningApp(for: item), !directory.isExcluded(app) else {
             DebugLog.event(.preview, "\(item.logName): not running or excluded, no preview")
             // The preview of the icon the pointer came from would stay open
             // over this one.
