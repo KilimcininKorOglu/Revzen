@@ -177,6 +177,19 @@ struct UpdateServiceTests {
         #expect(harness.presented == shown + 1)
     }
 
+    @Test("A manual check that finds a release after the window closed brings the window back")
+    func foundReleaseShowsAfterClose() async throws {
+        let harness = Harness()
+        defer { harness.finish() }
+        harness.service.checkNow()
+        await harness.until { harness.release.isWaiting }
+        harness.service.windowClosed()
+        let shown = harness.presented
+        harness.release.finish(.success(try Harness.release("v1.1.0")))
+        await harness.until { if case .available = harness.service.state { true } else { false } }
+        #expect(harness.presented == shown + 1)
+    }
+
     @Test("Download reports show in the window and end with the download")
     func downloadProgress() async throws {
         let harness = Harness()

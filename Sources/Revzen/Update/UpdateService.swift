@@ -138,7 +138,9 @@ extension UpdateService {
         }
         DebugLog.event(.update, "\(latest) is available")
         state = .available(release, latest)
-        if !manual { onPresent?() }
+        // Also for a manual check: its window can be closed by now, and an
+        // offer that nobody sees would block every later scheduled check.
+        onPresent?()
     }
 }
 
