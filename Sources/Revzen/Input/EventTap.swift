@@ -95,8 +95,8 @@ final class EventTap: Sendable {
     }
 
     func stop() {
+        setEnabled(false)
         if let port = context.port {
-            CGEvent.tapEnable(tap: port, enable: false)
             CFMachPortInvalidate(port)
         }
         if let loop = context.runLoop {
@@ -110,8 +110,9 @@ final class EventTap: Sendable {
         guard let refcon else { return Unmanaged.passUnretained(event) }
         let context = Unmanaged<Context>.fromOpaque(refcon).takeUnretainedValue()
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            DebugLog.error(.app, "event tap disabled by the system (\(type.rawValue)), enabling it again")
+            // The same event also follows `setEnabled(false)` and `stop()`.
             if let port = context.port, context.enabled {
+                DebugLog.error(.app, "event tap disabled by the system (\(type.rawValue)), enabling it again")
                 CGEvent.tapEnable(tap: port, enable: true)
             }
             return Unmanaged.passUnretained(event)
