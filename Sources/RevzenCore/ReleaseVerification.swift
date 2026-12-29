@@ -46,10 +46,13 @@ public enum ReleaseVerification {
 
     /// True for an https download of a release asset of `repository`
     /// (`owner/name`) on github.com. The URL comes from the GitHub API
-    /// response, so it is checked before any request.
+    /// response, so it is checked before any request. A `..` segment, also a
+    /// percent-encoded one, would lead out of the repository.
     public static func isReleaseAssetURL(_ url: URL, repository: String) -> Bool {
-        url.scheme == "https" && url.host() == "github.com" && url.user() == nil
-            && url.path().hasPrefix("/\(repository)/releases/download/")
+        let path = url.path(percentEncoded: false)
+        return url.scheme == "https" && url.host() == "github.com" && url.user() == nil
+            && path.hasPrefix("/\(repository)/releases/download/")
+            && !path.split(separator: "/").contains("..")
     }
 
     /// True for a redirect target that GitHub uses for release assets.

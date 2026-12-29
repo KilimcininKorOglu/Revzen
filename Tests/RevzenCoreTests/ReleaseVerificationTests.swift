@@ -96,7 +96,9 @@ struct ReleaseVerificationTests {
             ("https://192.168.1.1/KilimcininKorOglu/Revzen/releases/download/v1.2.3/Revzen.dmg", false),
             ("https://github.com.example.com/KilimcininKorOglu/Revzen/releases/download/v1.2.3/Revzen.dmg", false),
             ("https://user@github.com/KilimcininKorOglu/Revzen/releases/download/v1.2.3/Revzen.dmg", false),
-            ("file:///KilimcininKorOglu/Revzen/releases/download/v1.2.3/Revzen.dmg", false)
+            ("file:///KilimcininKorOglu/Revzen/releases/download/v1.2.3/Revzen.dmg", false),
+            ("https://github.com/KilimcininKorOglu/Revzen/releases/download/../../../../someone/x/Revzen.dmg", false),
+            ("https://github.com/KilimcininKorOglu/Revzen/releases/download/%2e%2E/%2E./x/Revzen.dmg", false)
         ])
     func assetURL(url: String, expected: Bool) throws {
         let parsed = try #require(URL(string: url))
