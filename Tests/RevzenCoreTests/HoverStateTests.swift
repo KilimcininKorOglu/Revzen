@@ -55,6 +55,15 @@ struct HoverStateTests {
         #expect(state.pointerReturned() == nil)
         #expect(state.dockNotified("TextEdit", pointerInside: true) == "TextEdit")
     }
+
+    @Test("Entering a neighbor icon from above switches the open preview to it")
+    func neighborFromAbove() {
+        var state = hoveringTextEdit()
+        #expect(state.nextIcon(after: "TextEdit") == nil)
+        _ = state.dockNotified("Finder", pointerInside: false)
+        #expect(state.nextIcon(after: "TextEdit") == "Finder")
+        #expect(state.nextIcon(after: "Finder") == nil)
+    }
 }
 
 @Suite("HoverState and the Dock menu")

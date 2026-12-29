@@ -207,6 +207,11 @@ final class PreviewController {
             reachOrLeaveHovered(point)
             return
         }
+        if let next = hoverState.nextIcon(after: anchor), Self.hitArea(next.frame).contains(point) {
+            DebugLog.event(.pointer, "reached \(next.logName) from \(anchor.logName) at \(point.logText)")
+            schedule(next)
+            return
+        }
         let panelFrame = PanelPlacement.flipped(panel.frame, primaryScreenHeight: NSScreen.primaryHeight)
         // The union also covers the gap between the icon and the panel.
         let region = panel.isVisible ? anchor.frame.union(panelFrame) : anchor.frame

@@ -55,6 +55,15 @@ public struct HoverState<Item: Equatable & Sendable>: Sendable {
         suppressed == nil ? hovered : nil
     }
 
+    /// The icon to preview once the pointer reaches it while the preview of
+    /// `shown` is still open, or nil when the hovered icon is `shown` itself.
+    /// The Dock can select the next icon while the pointer is still above
+    /// it, for example on the way down from the panel, and posts nothing
+    /// when the pointer then enters the icon.
+    public func nextIcon(after shown: Item) -> Item? {
+        hovered == shown ? nil : pointerReturned()
+    }
+
     /// The Dock menu of the hovered icon opened, for example by a right click.
     public mutating func menuOpened() {
         suppressed = hovered
