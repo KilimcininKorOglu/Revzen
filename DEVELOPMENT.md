@@ -19,17 +19,17 @@ The project is a Swift package with two targets:
 
 ## Building and testing
 
-| Target | Description |
-|---|---|
-| `make build` | Builds the release binary. |
-| `make test` | Runs the unit tests. |
-| `make lint` | Runs SwiftLint in strict mode. Cyclomatic complexity is limited to 10. |
-| `make app` | Builds `build/Revzen.app` and signs it. |
-| `make run` | Builds, signs and launches the app, replacing a running instance. |
-| `make icon` | Regenerates `Resources/AppIcon.icns` from the `dock.rectangle` SF Symbol. |
-| `make dmg` | Builds `dist/Revzen.dmg` from the app bundle. |
+| Target         | Description                                                                        |
+|----------------|------------------------------------------------------------------------------------|
+| `make build`   | Builds the release binary.                                                         |
+| `make test`    | Runs the unit tests.                                                               |
+| `make lint`    | Runs SwiftLint in strict mode. Cyclomatic complexity is limited to 10.             |
+| `make app`     | Builds `build/Revzen.app` and signs it.                                            |
+| `make run`     | Builds, signs and launches the app, replacing a running instance.                  |
+| `make icon`    | Regenerates `Resources/AppIcon.icns` from the `dock.rectangle` SF Symbol.          |
+| `make dmg`     | Builds `dist/Revzen.dmg` from the app bundle.                                      |
 | `make release` | Builds, signs and notarizes the app and the DMG, then signs the DMG with minisign. |
-| `make clean` | Deletes `.build`, `build` and `dist`. |
+| `make clean`   | Deletes `.build`, `build` and `dist`.                                              |
 
 Run one suite or test with `swift test --filter <name>`, for example `swift test --filter ClickPolicy`.
 
@@ -68,10 +68,11 @@ The workflow needs these repository secrets: `APPLE_DEVELOPER_ID_CERT_P12`, `APP
 
 ## Private API
 
-Revzen uses three private functions, as AltTab and DockDoor do:
+Revzen uses four private functions, as AltTab and DockDoor do:
 
 - `_AXUIElementGetWindow` (HIServices) maps an Accessibility window to its window ID, which ScreenCaptureKit needs.
 - `_AXUIElementCreateWithRemoteToken` (HIServices) reaches windows on other Spaces.
+- `CGSMainConnectionID` (SkyLight) returns the window server connection that `CGSHWCaptureWindowList` needs.
 - `CGSHWCaptureWindowList` (SkyLight) reads the image of a minimized window.
 
-Revzen looks up all three at run time with `dlsym`, so their removal does not stop the app from launching. A macOS update can remove them. The preview then shows the app icon instead of the window image, lists only the current Space, and shows minimized windows only from the images Revzen took earlier. List every new private function here.
+Revzen looks up all four at run time with `dlsym`, so their removal does not stop the app from launching. A macOS update can remove them. The preview then shows the app icon instead of the window image, lists only the current Space, and shows minimized windows only from the images Revzen took earlier. List every new private function here.
