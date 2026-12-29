@@ -82,6 +82,7 @@ final class PreviewController {
     /// notification, so an unknown one is looked up again. The pointer is on
     /// the icon before any click or scroll, so those find the app too.
     private func runningApp(for item: DockItem) -> RunningApp? {
+        guard item.appURL != nil else { return nil }
         if let app = dock.runningApp(for: item, in: directory) { return app }
         directory.refreshApps(from: .shared)
         return dock.runningApp(for: item, in: directory)

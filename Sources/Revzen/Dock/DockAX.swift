@@ -2,10 +2,12 @@ import AppKit
 import RevzenCore
 import Synchronization
 
-/// An app icon in the Dock.
+/// An icon in the Dock.
 struct DockItem: Sendable, Equatable {
     let element: AXElement
-    let appURL: URL
+    /// Nil for an icon that is not an app: a folder, the Trash or a
+    /// minimized window.
+    let appURL: URL?
     /// Top-left origin, global display coordinates (same space as `CGEvent.location`).
     let frame: CGRect
 }
@@ -80,7 +82,8 @@ final class DockAX: Sendable {
     /// once has one icon per copy with the same URL, so the icon's position
     /// among those icons picks the copy. The Dock list is read only then.
     func runningApp(for item: DockItem, in directory: AppDirectory) -> RunningApp? {
-        let copies = directory.apps(forBundleURL: item.appURL)
+        guard let appURL = item.appURL else { return nil }
+        let copies = directory.apps(forBundleURL: appURL)
         guard copies.count > 1 else { return copies.first }
         let icons = iconList()?.elements(kAXChildrenAttribute) ?? []
         let urls = icons.map { $0.url(kAXURLAttribute)?.standardizedFileURL }
@@ -93,11 +96,17 @@ final class DockAX: Sendable {
         return copy
     }
 
+    /// The app icon that `element` is, or nil for any other element.
     static func appItem(from element: AXElement) -> DockItem? {
-        guard element.string(kAXSubroleAttribute) == appItemSubrole,
-            let url = element.url(kAXURLAttribute),
-            let frame = element.frame()
-        else { return nil }
-        return DockItem(element: element, appURL: url.standardizedFileURL, frame: frame)
+        item(from: element).flatMap { $0.appURL == nil ? nil : $0 }
+    }
+
+    /// The Dock icon that `element` is, also one that is not an app. The
+    /// hover needs those too, because they close the preview next to them.
+    static func item(from element: AXElement) -> DockItem? {
+        guard let frame = element.frame() else { return nil }
+        let isApp = element.string(kAXSubroleAttribute) == appItemSubrole
+        let url = isApp ? element.url(kAXURLAttribute)?.standardizedFileURL : nil
+        return DockItem(element: element, appURL: url, frame: frame)
     }
 }

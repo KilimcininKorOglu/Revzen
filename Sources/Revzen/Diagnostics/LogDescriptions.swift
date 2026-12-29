@@ -4,7 +4,7 @@ import AppKit
 
 extension DockItem {
     var logName: String {
-        appURL.deletingPathExtension().lastPathComponent
+        appURL?.deletingPathExtension().lastPathComponent ?? "Dock item without an app"
     }
 }
 
