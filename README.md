@@ -25,7 +25,7 @@ Or download `Revzen.dmg` from the [latest release](https://github.com/Kilimcinin
 
 ## First launch
 
-Revzen has no Dock icon. Look for its icon in the menu bar.
+Revzen has no Dock icon. Look for its icon in the menu bar. When the menu bar is full, macOS 27 hides some icons: click the arrow in the menu bar to show them.
 
 Revzen needs two permissions:
 
@@ -34,7 +34,7 @@ Revzen needs two permissions:
 | Accessibility    | Dock clicks, scrolling and window control | Revzen asks for it at launch. The Dock features start once you grant it. To see the request again, choose "Grant Accessibility Access…" in the menu bar menu. |
 | Screen Recording | The window images in the previews         | Choose "Grant Screen Recording Access…" in the menu bar menu, or "Grant…" in Settings.                                                                        |
 
-Without Screen Recording, the previews show the app icon instead of the window images.
+Without Screen Recording, the previews show the app icon instead of the window images. If you take away the Accessibility permission, the Dock features stop until you grant it again.
 
 Revzen turns on launch at login once, on the first launch. If you turn it off in Settings, it stays off.
 
@@ -52,7 +52,8 @@ Revzen turns on launch at login once, on the first launch. If you turn it off in
 - Hover a Dock icon to see a preview of each window of the app, in alphabetical order of the titles. With the preview open, move to another icon to switch to its windows at once.
 - The previews are in a row above a Dock at the bottom, and in a column beside a Dock on the left or right.
 - Click a preview to bring that window to the front. A minimized window is restored.
-- To close a window, point at its preview and click the "x" in the corner, or middle-click the preview. The app may still ask you to save changes.
+- To close a window, point at its preview and click the "x" in the corner, or middle-click the preview. The app may still ask you to save changes. The previews stay open, so you can close several windows in a row.
+- VoiceOver reads each preview as a button with the window title, and offers "Close Window" as an action.
 - Minimized windows appear dimmed, with their last image. A window without an available image shows the app icon.
 - When an app has more windows than fit on the screen, scroll over the previews to reach the rest.
 - Right-click an icon to open its Dock menu as usual. The preview stays hidden until the pointer leaves the icon.
@@ -73,6 +74,9 @@ Choose "Settings…" in the menu bar menu.
 | Setting                         | Default | Effect                                                                                                       |
 |---------------------------------|---------|--------------------------------------------------------------------------------------------------------------|
 | Launch at login                 | On      | Starts Revzen when you log in. macOS may ask you to allow it in Login Items.                                 |
+| Click to minimize and restore   | On      | Handles clicks on the Dock icon of the active app. Off: the Dock handles every click.                        |
+| Scroll to switch windows        | On      | Switches between the windows of an app when you scroll over its icon.                                        |
+| Show window previews            | On      | Shows the windows of an app when you hover its icon. Off: Revzen also takes no window images.                |
 | Preview delay                   | 100 ms  | The time between hovering an icon and showing its windows, from 0 to 2000 ms.                                |
 | Show windows from other Spaces  | Off     | Adds the windows on other Spaces to the previews.                                                            |
 | Excluded Apps                   | None    | Revzen leaves these apps alone: the Dock handles their clicks, and they get no previews or scroll switching. |
@@ -87,6 +91,8 @@ Revzen checks for a new release once a day. If a check fails, for example withou
 
 1. Click "Download and Install". Revzen downloads the release and verifies it.
 2. Click "Install and Relaunch". Revzen quits, installs the update and opens again. If your account cannot write to the folder that holds Revzen, macOS asks for an administrator password.
+
+If you choose "Later" for a downloaded update, Revzen shows it again once a day while automatic checks are on.
 
 Revzen installs a release only when all of these checks pass:
 
