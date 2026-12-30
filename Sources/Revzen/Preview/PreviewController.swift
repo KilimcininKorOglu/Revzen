@@ -23,6 +23,7 @@ final class PreviewController {
     /// The icon the pending or shown preview belongs to.
     private var anchor: DockItem?
     private var hoverState = HoverState<DockItem>()
+    private var region = PreviewRegion()
     private var pending: Task<Void, Never>?
 
     init(
@@ -123,7 +124,8 @@ final class PreviewController {
         }
     }
 
-    private func show(_ app: RunningApp, for item: DockItem) async {
+    /// `afterClose` is true when a window was closed from this preview.
+    private func show(_ app: RunningApp, for item: DockItem, afterClose: Bool = false) async {
         let pid = app.pid
         let includeOtherSpaces = settings().showOtherSpaces
         let windows = await Task.detached {
@@ -156,6 +158,10 @@ final class PreviewController {
         model.edge = edge
         model.layout = layout
         model.appIcon = NSWorkspace.shared.icon(forFile: app.bundleURL.path)
+        region.reset()
+        if afterClose {
+            region.panelShrank(from: panelFrame)
+        }
         place(layout.panelSize, anchor: item, edge: edge, screen: screen)
         panel.orderFrontRegardless()
         await loadImages(for: windows, scale: screen.backingScaleFactor)
@@ -222,7 +228,7 @@ final class PreviewController {
             } catch {
                 return
             }
-            await self?.show(app, for: anchor)
+            await self?.show(app, for: anchor, afterClose: true)
         }
     }
 
@@ -242,10 +248,7 @@ final class PreviewController {
             schedule(next)
             return
         }
-        let panelFrame = PanelPlacement.flipped(panel.frame, primaryScreenHeight: NSScreen.primaryHeight)
-        // The union also covers the gap between the icon and the panel.
-        let region = panel.isVisible ? anchor.frame.union(panelFrame) : anchor.frame
-        if !Self.hitArea(region).contains(point) {
+        if !region.holds(point, icon: anchor.frame, panel: panel.isVisible ? panelFrame : nil) {
             hide(
                 reason: "the pointer left \(anchor.logName)\(panel.isVisible ? " and the panel" : "") "
                     + "at \(point.logText)")
@@ -287,8 +290,13 @@ final class PreviewController {
         pointer.setActive(anchor != nil || hoverState.hovered != nil || hoverState.suppressed != nil)
     }
 
+    /// The panel in top-left global coordinates.
+    private var panelFrame: CGRect {
+        PanelPlacement.flipped(panel.frame, primaryScreenHeight: NSScreen.primaryHeight)
+    }
+
     private static func hitArea(_ rect: CGRect) -> CGRect {
-        rect.insetBy(dx: -2, dy: -2)
+        rect.insetBy(dx: -PreviewRegion.tolerance, dy: -PreviewRegion.tolerance)
     }
 
     /// Around the icon, the pointer is still in the Dock's hover area or in
