@@ -16,6 +16,10 @@ final class PreviewController {
     /// Receives pointer moves from the event tap while a preview is pending or shown.
     private(set) lazy var pointer = PointerTracker { [weak self] point in self?.pointerMoved(to: point) }
 
+    /// How often the windows of an app without any are listed again while the
+    /// pointer moves over its icon.
+    private static let emptyRetryInterval: Duration = .seconds(1)
+
     /// The icon the pending or shown preview belongs to.
     private var anchor: DockItem?
     private var hoverState = HoverState<DockItem>()
@@ -130,7 +134,7 @@ final class PreviewController {
             return
         }
         guard !windows.isEmpty, let screen = Self.screen(containing: item.frame) else {
-            hide(reason: windows.isEmpty ? "\(app.logName) has no windows" : "no screen holds the icon")
+            await showNothing(reason: windows.isEmpty ? "\(app.logName) has no windows" : "no screen holds the icon")
             return
         }
         DebugLog.event(
@@ -155,6 +159,20 @@ final class PreviewController {
         place(layout.panelSize, anchor: item, edge: edge, screen: screen)
         panel.orderFrontRegardless()
         await loadImages(for: windows, scale: screen.backingScaleFactor)
+    }
+
+    /// The icon stays the anchor for a moment without a panel. Otherwise the
+    /// next pointer move over it would list the windows again, many times a
+    /// second. A window that opens later still gets its preview.
+    private func showNothing(reason: String) async {
+        pointer.setPanelFrame(nil)
+        panel.orderOut(nil)
+        do {
+            try await Task.sleep(for: Self.emptyRetryInterval)
+        } catch {
+            return  // cancelled by a newer hover or a hide
+        }
+        hide(reason: reason)
     }
 
     private func loadImages(for windows: [PreviewWindow], scale: CGFloat) async {
