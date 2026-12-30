@@ -151,6 +151,21 @@ struct UpdateServiceTests {
         await harness.until { harness.service.state == .failed("step failed") }
     }
 
+    @Test("A failed scheduled check does not count, so the next hourly poll asks again")
+    func failedCheckStaysDue() async throws {
+        let harness = Harness()
+        defer { harness.finish() }
+        harness.service.start { true }
+        await harness.answer(harness.release, .failure(StepFailure()))
+        await harness.until { harness.service.state == .idle }
+        #expect(harness.service.lastCheck == nil)
+
+        harness.service.checkNow()
+        await harness.answer(harness.release, .success(try Harness.release("v1.0.0")))
+        await harness.until { harness.service.state == .upToDate }
+        #expect(harness.service.lastCheck != nil)
+    }
+
     @Test("A manual check during a scheduled check gets the result of that check")
     func manualJoinsScheduled() async throws {
         let harness = Harness()

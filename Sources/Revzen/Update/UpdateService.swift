@@ -5,7 +5,7 @@ import RevzenCore
 /// Checks GitHub for a new release and drives the update window.
 ///
 /// The background check runs at launch and then hourly, but asks GitHub only
-/// when `UpdateSchedule` says a day has passed. Only a manual check reports
+/// when `UpdateSchedule` says a day has passed since the last answer. Only a manual check reports
 /// "up to date" and errors; a background check shows the window only when a
 /// new release exists.
 @MainActor
@@ -26,6 +26,7 @@ final class UpdateService {
     static let pollInterval: Duration = .seconds(60 * 60)
 
     private(set) var state = State.idle
+    /// The time of the last check that GitHub answered.
     private(set) var lastCheck: Date?
     /// The progress of the running download, nil outside `downloading`.
     private(set) var progress: UpdateProgress?
@@ -103,13 +104,13 @@ extension UpdateService {
         state = .checking
         DebugLog.event(.update, "checking GitHub (\(manual ? "manual" : "scheduled"))")
         if manual { onPresent?() }
-        // Stored before the request, so a failing network does not turn the
-        // hourly poll into an hourly request.
-        let now = Date()
-        lastCheck = now
-        defaults.set(now, forKey: Self.lastCheckKey)
         do {
             let release = try await dependencies.latestRelease()
+            // A failed check does not count: at login the network is often
+            // not up yet, and the next hourly poll then asks again.
+            let now = Date()
+            lastCheck = now
+            defaults.set(now, forKey: Self.lastCheckKey)
             apply(release, manual: takeManual(manual))
         } catch {
             DebugLog.error(.update, "update check failed: \(error.localizedDescription)")
