@@ -14,6 +14,8 @@ final class PreviewController {
 
     /// Reports when a window of the previewed app is minimized or restored.
     private lazy var windowState = WindowStateObserver { [weak self] in self?.windowStateChanged() }
+    /// Runs when the user chooses a window, with the pid of its app.
+    var onWindowSelected: (@MainActor (pid_t) -> Void)?
 
     /// Receives pointer moves from the event tap while a preview is pending or shown.
     private(set) lazy var pointer = PointerTracker { [weak self] point in self?.pointerMoved(to: point) }
@@ -202,6 +204,7 @@ final class PreviewController {
 
     private func select(_ window: PreviewWindow) {
         hide(reason: "window selected: \(window.logName)")
+        onWindowSelected?(window.window.pid)
         Task.detached { WindowService.focus(window.window) }
     }
 

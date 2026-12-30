@@ -41,6 +41,10 @@ final class AppDirectory: Sendable {
         state.withLock { $0.frontmostPID == pid }
     }
 
+    var frontmostPID: pid_t? {
+        state.withLock { $0.frontmostPID }
+    }
+
     var activationGeneration: Int {
         state.withLock { $0.activationGeneration }
     }

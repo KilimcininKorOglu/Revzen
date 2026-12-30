@@ -40,6 +40,17 @@ struct AXElement: @unchecked Sendable, Hashable {
         AXElement(raw, timeout: timeout)
     }
 
+    /// The element that answers for the whole screen, for a hit test.
+    static func systemWide(timeout: Float) -> AXElement {
+        AXElement(AXUIElementCreateSystemWide(), timeout: timeout)
+    }
+
+    /// The process that owns the element.
+    var pid: pid_t? {
+        var pid: pid_t = 0
+        return AXUIElementGetPid(raw, &pid) == .success ? pid : nil
+    }
+
     func value(_ attribute: String) -> CFTypeRef? {
         var value: CFTypeRef?
         applyTimeout()

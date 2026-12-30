@@ -123,6 +123,22 @@ struct ClickMinimizeMemoryTests {
         #expect(!memory.isMinimizing(42))
     }
 
+    @Test("A window the user chose ends the restore, but not the minimize that still waits")
+    func chosenWindowEndsRestore() throws {
+        var memory = ClickMinimizeMemory<String>()
+        let click = memory.record("editor", pid: 42, generation: 3)
+        let token = memory.restorableToken(of: 42, generation: 3)
+        #expect(token == click)
+        memory.endRestore(for: 42, token: try #require(token))
+        #expect(memory.window(of: 42, generation: 3) == nil)
+        #expect(memory.restorableToken(of: 42, generation: 3) == nil)
+        #expect(memory.isLatest(click, for: 42))
+        // A late report about the old click leaves the next one alone.
+        memory.record("terminal", pid: 42, generation: 3)
+        memory.endRestore(for: 42, token: click)
+        #expect(memory.window(of: 42, generation: 3) == "terminal")
+    }
+
     /// macOS focused `after` once the minimize of "alpha" ended ("pending":
     /// not recorded yet), and `focused` is focused at the next click.
     struct FocusCase: Sendable, CustomTestStringConvertible {

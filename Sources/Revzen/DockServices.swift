@@ -36,6 +36,7 @@ final class DockServices {
             beforeMinimize: { window, pid in await snapshots.snapshot(window, pid: pid) },
             onMenuClick: { Task { @MainActor in preview.dockMenuOpened() } }
         )
+        preview.onWindowSelected = { clicks.windowSelected(of: $0) }
         let scrolls = DockScrollHandler(dock: dock, directory: directory)
         let events: [CGEventType] = [.leftMouseDown, .leftMouseUp, .rightMouseDown, .scrollWheel]
         let tap = EventTap(events: events) { type, event in

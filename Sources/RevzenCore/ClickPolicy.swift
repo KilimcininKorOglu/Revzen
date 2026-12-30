@@ -48,7 +48,9 @@ public enum ClickPolicy {
 /// After the minimize, macOS focuses another window of the app. That window
 /// is recorded, and when a later click finds another window focused, the user
 /// chose it (with a click, Command-backtick or Mission Control), so the click
-/// minimizes that window instead of restoring the remembered one.
+/// minimizes that window instead of restoring the remembered one. The user
+/// can also choose the window macOS focused, by clicking in it or through
+/// its preview. The focus does not change then, so `endRestore` records it.
 public struct ClickMinimizeMemory<Window: Sendable & Equatable>: Sendable {
     /// The window macOS focused after the minimize.
     private enum FocusAfter: Sendable {
@@ -63,6 +65,8 @@ public struct ClickMinimizeMemory<Window: Sendable & Equatable>: Sendable {
         var focusAfter = FocusAfter.pending
         /// The window was seen minimized since the click.
         var isMinimized = false
+        /// The user chose another window, so no click restores this one.
+        var isRestoreEnded = false
     }
 
     private var entries: [Int32: Entry] = [:]
@@ -93,7 +97,7 @@ public struct ClickMinimizeMemory<Window: Sendable & Equatable>: Sendable {
             entries[pid] = nil
             return nil
         }
-        return entry.window
+        return entry.isRestoreEnded ? nil : entry.window
     }
 
     /// True from the click until the window was seen minimized. The window
@@ -107,6 +111,19 @@ public struct ClickMinimizeMemory<Window: Sendable & Equatable>: Sendable {
     public mutating func recordMinimized(pid: Int32, token: Int) {
         guard entries[pid]?.token == token else { return }
         entries[pid]?.isMinimized = true
+    }
+
+    /// The token of the click whose window the next click restores, or nil
+    /// when the next click restores none.
+    public mutating func restorableToken(of pid: Int32, generation: Int) -> Int? {
+        window(of: pid, generation: generation) == nil ? nil : entries[pid]?.token
+    }
+
+    /// The user chose another window of the app after the click with
+    /// `token`. A minimize of that click that still waits runs anyway.
+    public mutating func endRestore(for pid: Int32, token: Int) {
+        guard entries[pid]?.token == token else { return }
+        entries[pid]?.isRestoreEnded = true
     }
 
     /// Records the window macOS focused after the minimize of the click with

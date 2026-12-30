@@ -77,6 +77,7 @@ final class DockClickHandler: Sendable {
     private func pressed(_ event: CGEvent) -> Bool {
         guard let item = dock.appItem(at: event.location) else {
             _ = press.withLock { $0.began(nil) }
+            windowPressed(at: event.location)
             return false
         }
         let click = click(on: item, flags: event.flags)
@@ -250,6 +251,40 @@ extension DockClickHandler {
     private func restore(_ window: AXElement, pid: pid_t) {
         clickMinimized.withLock { $0.forget(pid) }
         actions.async { WindowService.focus(AppWindow(element: window, pid: pid, isMinimized: true)) }
+    }
+}
+
+// MARK: - A window the user chose
+
+extension DockClickHandler {
+    /// A press outside the Dock icons. In a window of the frontmost app it
+    /// means that the user works there now, so the next click on the icon
+    /// minimizes that window. Nothing is read unless a restore waits, and
+    /// the hit test runs off the tap thread.
+    private func windowPressed(at point: CGPoint) {
+        guard let pid = directory.frontmostPID, let token = restorableToken(of: pid) else { return }
+        focusWatch.async { [self] in
+            guard let hit = AXElement.systemWide(timeout: AXElement.actionTimeout).element(at: point), hit.pid == pid,
+                hit.string(kAXRoleAttribute) == kAXWindowRole || hit.element(kAXWindowAttribute) != nil
+            else { return }
+            endRestore(for: pid, token: token, reason: "a window was clicked")
+        }
+    }
+
+    /// The user chose a window of the app in the preview.
+    func windowSelected(of pid: pid_t) {
+        guard let token = restorableToken(of: pid) else { return }
+        endRestore(for: pid, token: token, reason: "a window was selected in the preview")
+    }
+
+    private func restorableToken(of pid: pid_t) -> Int? {
+        let generation = directory.activationGeneration
+        return clickMinimized.withLock { $0.restorableToken(of: pid, generation: generation) }
+    }
+
+    private func endRestore(for pid: pid_t, token: Int, reason: String) {
+        clickMinimized.withLock { $0.endRestore(for: pid, token: token) }
+        DebugLog.event(.click, "pid \(pid): \(reason), the next click minimizes")
     }
 }
 
