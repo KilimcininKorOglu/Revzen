@@ -2,6 +2,24 @@
 
 All notable changes to Revzen are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.6] - 2026-12-30
+
+### Changed
+- A click on the active app's Dock icon now minimizes the window when you release the button, not when you press it.
+- The README describes every setting with its default, the first launch, problem reports and how to uninstall Revzen.
+
+### Fixed
+- The Dock icon of the active app can be dragged again, and holding the button down on it opens its Dock menu.
+- Previews, clicks and scrolls keep working after the Dock restarts. Before, they stopped until Revzen was restarted.
+- An app that gets its Dock icon only after its launch now has previews, click to minimize and scroll switching.
+- When an app has more windows than fit on the screen, the previews scroll inside the panel. Before, the last windows were off the screen.
+- Moving the pointer from an open preview down to the icon of another app now switches to that app's windows.
+- Moving the pointer to a folder, the Trash or a minimized window in the Dock now closes the open preview.
+- An automatic update check that fails, for example because the network is not up yet, is repeated after an hour instead of a day.
+- A release found by "Check for Updates…" is shown even if you closed the update window during the check. Before, it stayed hidden and stopped the later automatic checks.
+- The updater rejects a download address that leads out of the Revzen releases folder.
+- The log no longer records an error each time a preview closes.
+
 ## [1.3.5] - 2026-09-26
 
 ### Changed
