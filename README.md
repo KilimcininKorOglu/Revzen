@@ -52,6 +52,7 @@ Revzen turns on launch at login once, on the first launch. If you turn it off in
 - Click a preview to bring that window to the front. A minimized window is restored.
 - To close a window, point at its preview and click the "x" in the corner, or middle-click the preview. The app may still ask you to save changes.
 - Minimized windows appear dimmed, with their last image. A window without an available image shows the app icon.
+- When an app has more windows than fit on the screen, scroll over the previews to reach the rest.
 - Right-click an icon to open its Dock menu as usual. The preview stays hidden until the pointer leaves the icon.
 
 ### Scroll to switch
