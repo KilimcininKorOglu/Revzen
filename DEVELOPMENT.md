@@ -50,6 +50,8 @@ Before a new version replaces the running app, the updater checks:
 
 The decisions of these checks, and the rule that only a newer release is offered, are in `ReleaseVerification` in `RevzenCore`, with tests in `ReleaseVerificationTests`. The app target only reads the files, mounts the image and runs `SecStaticCodeCheckValidity`.
 
+When Revzen runs from a disk image, checks 3 and 4 also run on the running app before it copies itself to Applications, because the copy loses the quarantine mark of macOS. A local build is not notarized, so it refuses this move.
+
 Downloads go to `~/Library/Caches/Revzen/updates/<version>`. At launch and before each download, the updater deletes the folders of releases that are not newer than the running app, and folders older than seven days.
 
 ## Releasing
