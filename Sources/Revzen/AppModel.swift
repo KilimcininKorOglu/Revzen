@@ -46,14 +46,22 @@ final class AppModel {
         if !permissions.accessibility {
             permissions.requestAccessibility()
         }
-        permissions.whenAccessibilityGranted { [weak self] in
-            self?.startServices()
+        permissions.watch { [weak self] granted in
+            if granted {
+                self?.startServices()
+            } else {
+                self?.stopServices()
+            }
         }
     }
 
     func stop() {
-        permissions.stopWaiting()
+        permissions.stopWatching()
         updates.stop()
+        stopServices()
+    }
+
+    private func stopServices() {
         services?.stop()
         services = nil
     }

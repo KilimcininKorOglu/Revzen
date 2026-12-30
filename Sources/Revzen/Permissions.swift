@@ -8,16 +8,28 @@ import Observation
 @MainActor
 @Observable
 final class Permissions {
-    private(set) var accessibility = AXIsProcessTrusted()
-    private(set) var screenRecording = CGPreflightScreenCaptureAccess()
+    /// Reads the grants from macOS. Tests replace the reads.
+    struct Reader {
+        var accessibility: @MainActor () -> Bool = { AXIsProcessTrusted() }
+        var screenRecording: @MainActor () -> Bool = { CGPreflightScreenCaptureAccess() }
+    }
 
+    private(set) var accessibility: Bool
+    private(set) var screenRecording: Bool
+
+    @ObservationIgnored private let reader: Reader
     @ObservationIgnored private var pollTask: Task<Void, Never>?
 
+    init(reader: Reader = Reader()) {
+        self.reader = reader
+        accessibility = reader.accessibility()
+        screenRecording = reader.screenRecording()
+    }
+
     func refresh() {
-        let (newAccessibility, newScreenRecording) = (AXIsProcessTrusted(), CGPreflightScreenCaptureAccess())
-        if (newAccessibility, newScreenRecording) != (accessibility, screenRecording) {
-            DebugLog.event(.app, "permissions: accessibility=\(newAccessibility) screenRecording=\(newScreenRecording)")
-        }
+        let (newAccessibility, newScreenRecording) = (reader.accessibility(), reader.screenRecording())
+        guard (newAccessibility, newScreenRecording) != (accessibility, screenRecording) else { return }
+        DebugLog.event(.app, "permissions: accessibility=\(newAccessibility) screenRecording=\(newScreenRecording)")
         accessibility = newAccessibility
         screenRecording = newScreenRecording
     }
@@ -37,34 +49,36 @@ final class Permissions {
         }
     }
 
-    /// Calls `action` once Accessibility is granted. macOS sends no
-    /// notification for the grant, so this polls once a second until it arrives.
-    func whenAccessibilityGranted(_ action: @escaping @MainActor () -> Void) {
+    /// Keeps both grants current and reports the Accessibility grant: now
+    /// when it exists, and then each time it is given or taken away. macOS
+    /// sends no notification for either, so this polls.
+    func watch(every interval: Duration = .seconds(1), onAccessibility: @escaping @MainActor (Bool) -> Void) {
         pollTask?.cancel()
         refresh()
-        if accessibility {
-            action()
-            return
+        // Kept apart from `accessibility`, which the Settings window can
+        // refresh before this loop sees the change.
+        var reported = accessibility
+        if reported {
+            onAccessibility(true)
         }
         pollTask = Task { [weak self] in
             while true {
                 do {
-                    try await Task.sleep(for: .seconds(1))
+                    try await Task.sleep(for: interval)
                 } catch {
-                    return  // cancelled by stopWaiting()
+                    return  // cancelled by stopWatching()
                 }
                 guard let self else { return }
                 self.refresh()
-                if self.accessibility {
-                    self.pollTask = nil
-                    action()
-                    return
+                if self.accessibility != reported {
+                    reported = self.accessibility
+                    onAccessibility(reported)
                 }
             }
         }
     }
 
-    func stopWaiting() {
+    func stopWatching() {
         pollTask?.cancel()
         pollTask = nil
     }

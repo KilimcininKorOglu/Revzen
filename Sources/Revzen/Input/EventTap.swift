@@ -1,4 +1,4 @@
-import CoreGraphics
+import ApplicationServices
 import Foundation
 
 /// A session event tap that runs on its own thread, so a slow main thread
@@ -111,7 +111,9 @@ final class EventTap: Sendable {
         let context = Unmanaged<Context>.fromOpaque(refcon).takeUnretainedValue()
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             // The same event also follows `setEnabled(false)` and `stop()`.
-            if let port = context.port, context.enabled {
+            // Without the Accessibility grant macOS disables the tap again at
+            // once, and the fight for it would block the user's input.
+            if let port = context.port, context.enabled, AXIsProcessTrusted() {
                 DebugLog.error(.app, "event tap disabled by the system (\(type.rawValue)), enabling it again")
                 CGEvent.tapEnable(tap: port, enable: true)
             }
