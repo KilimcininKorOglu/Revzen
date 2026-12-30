@@ -29,10 +29,10 @@ Revzen has no Dock icon. Look for its icon in the menu bar.
 
 Revzen needs two permissions:
 
-| Permission       | Used for                                  | How to grant it                                                                        |
-|------------------|-------------------------------------------|----------------------------------------------------------------------------------------|
-| Accessibility    | Dock clicks, scrolling and window control | Revzen asks for it at launch. The Dock features start once you grant it.               |
-| Screen Recording | The window images in the previews         | Choose "Grant Screen Recording Access…" in the menu bar menu, or "Grant…" in Settings. |
+| Permission       | Used for                                  | How to grant it                                                                                                                                               |
+|------------------|-------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Accessibility    | Dock clicks, scrolling and window control | Revzen asks for it at launch. The Dock features start once you grant it. To see the request again, choose "Grant Accessibility Access…" in the menu bar menu. |
+| Screen Recording | The window images in the previews         | Choose "Grant Screen Recording Access…" in the menu bar menu, or "Grant…" in Settings.                                                                        |
 
 Without Screen Recording, the previews show the app icon instead of the window images.
 
@@ -44,12 +44,13 @@ Revzen turns on launch at login once, on the first launch. If you turn it off in
 
 - Click the Dock icon of the active app to minimize its focused window. Click again to restore that window.
 - If you switch to another window of the app in between, the next click minimizes that window instead.
-- The window minimizes when you release the button. Drag the icon to move it in the Dock, or hold the button down to open its Dock menu.
+- A click acts when you release the button. Drag the icon to move it in the Dock, or hold the button down to open its Dock menu.
 - Clicks with Command, Option, Control or Shift keep their Dock meaning. So do clicks on the icon of an app that is not active.
 
 ### Window previews
 
 - Hover a Dock icon to see a preview of each window of the app, in alphabetical order of the titles. With the preview open, move to another icon to switch to its windows at once.
+- The previews are in a row above a Dock at the bottom, and in a column beside a Dock on the left or right.
 - Click a preview to bring that window to the front. A minimized window is restored.
 - To close a window, point at its preview and click the "x" in the corner, or middle-click the preview. The app may still ask you to save changes.
 - Minimized windows appear dimmed, with their last image. A window without an available image shows the app icon.
@@ -82,7 +83,7 @@ Revzen follows the light and dark appearance of macOS.
 
 ## Updates
 
-When the daily check finds a new release, a window shows its release notes. To check at once, choose "Check for Updates…" in the menu bar menu.
+Revzen checks for a new release once a day. If a check fails, for example without a network connection, Revzen tries again after an hour. When it finds a new release, a window shows the release notes. To check at once, choose "Check for Updates…" in the menu bar menu.
 
 1. Click "Download and Install". Revzen downloads the release and verifies it.
 2. Click "Install and Relaunch". Revzen quits, installs the update and opens again. If your account cannot write to the folder that holds Revzen, macOS asks for an administrator password.
@@ -91,6 +92,7 @@ Revzen installs a release only when all of these checks pass:
 
 - The download matches the checksum that GitHub recorded for the release.
 - The download carries a valid signature from the Revzen release key.
+- The downloaded app is Revzen, in the version of the release.
 - The app is signed by the developer and notarized by Apple.
 
 If a check fails, Revzen keeps the installed version and shows the reason.
@@ -118,7 +120,7 @@ brew uninstall --cask revzen
 
 Add `--zap` to also delete the settings and the downloaded updates.
 
-Without Homebrew, turn off "Launch at login" in Settings, quit Revzen and move it from Applications to the Trash.
+Without Homebrew, turn off "Launch at login" in Settings, quit Revzen and move it from Applications to the Trash. To also delete the settings and the downloaded updates, delete `~/Library/Preferences/com.kilimcininkoroglu.revzen.plist` and `~/Library/Caches/Revzen`.
 
 If you used debug logging, also delete `~/Library/Logs/Revzen`.
 
