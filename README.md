@@ -21,7 +21,7 @@ With [Homebrew](https://brew.sh):
 brew install --cask KilimcininKorOglu/tap/revzen
 ```
 
-Or download `Revzen.dmg` from the [latest release](https://github.com/KilimcininKorOglu/Revzen/releases/latest) and drag Revzen to Applications.
+Or download `Revzen.dmg` from the [latest release](https://github.com/KilimcininKorOglu/Revzen/releases/latest) and drag Revzen to Applications. If you open Revzen from the disk image, it offers to move itself there. It cannot install updates until it is moved.
 
 ## First launch
 
