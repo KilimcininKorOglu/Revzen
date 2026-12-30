@@ -21,7 +21,9 @@ With [Homebrew](https://brew.sh):
 brew install --cask KilimcininKorOglu/tap/revzen
 ```
 
-Or download `Revzen.dmg` from the [latest release](https://github.com/KilimcininKorOglu/Revzen/releases/latest) and drag Revzen to Applications. If you open Revzen from the disk image, it offers to move itself there. It cannot install updates until it is moved.
+Or download `Revzen.dmg` from the [latest release](https://github.com/KilimcininKorOglu/Revzen/releases/latest) and drag Revzen to Applications.
+
+If you open Revzen from the disk image instead, it asks to move itself. Click "Move to Applications": Revzen copies itself there, replaces an older version and opens again. If you click "Not Now", Revzen runs from the disk image, but it cannot install updates from there.
 
 ## First launch
 
@@ -36,14 +38,14 @@ Revzen needs two permissions:
 
 Without Screen Recording, the previews show the app icon instead of the window images. If you take away the Accessibility permission, the Dock features stop until you grant it again.
 
-Revzen turns on launch at login once, on the first launch. If you turn it off in Settings, it stays off.
+Revzen turns on launch at login once, on the first launch outside the disk image. If you turn it off in Settings, it stays off.
 
 ## Features
 
 ### Click to minimize
 
 - Click the Dock icon of the active app to minimize its focused window. Click again to restore that window.
-- If you switch to another window of the app in between, the next click minimizes that window instead.
+- If you click in another window of the app in between, or choose one in the previews, the next click on the icon minimizes that window instead.
 - A click acts when you release the button. Drag the icon to move it in the Dock, or hold the button down to open its Dock menu.
 - Clicks with Command, Option, Control or Shift keep their Dock meaning. So do clicks on the icon of an app that is not active.
 
@@ -54,9 +56,9 @@ Revzen turns on launch at login once, on the first launch. If you turn it off in
 - Click a preview to bring that window to the front. A minimized window is restored.
 - To close a window, point at its preview and click the "x" in the corner, or middle-click the preview. The app may still ask you to save changes. The previews stay open, so you can close several windows in a row.
 - VoiceOver reads each preview as a button with the window title, and offers "Close Window" as an action.
-- Minimized windows appear dimmed, with their last image. A window without an available image shows the app icon.
+- Minimized windows appear dimmed, with their last image. Open previews change at once when a window is minimized or restored. A window without an available image shows the app icon.
 - When an app has more windows than fit on the screen, scroll over the previews to reach the rest.
-- Right-click an icon to open its Dock menu as usual. The preview stays hidden until the pointer leaves the icon.
+- Right-click an icon or hold the button down on it to open its Dock menu as usual. The previews then stay hidden until the pointer leaves the icon.
 
 ### Scroll to switch
 
@@ -71,17 +73,17 @@ When an app runs more than once, each of its Dock icons controls the windows of 
 
 Choose "Settings…" in the menu bar menu.
 
-| Setting                         | Default | Effect                                                                                                       |
-|---------------------------------|---------|--------------------------------------------------------------------------------------------------------------|
-| Launch at login                 | On      | Starts Revzen when you log in. macOS may ask you to allow it in Login Items.                                 |
-| Click to minimize and restore   | On      | Handles clicks on the Dock icon of the active app. Off: the Dock handles every click.                        |
-| Scroll to switch windows        | On      | Switches between the windows of an app when you scroll over its icon.                                        |
-| Show window previews            | On      | Shows the windows of an app when you hover its icon. Off: Revzen also takes no window images.                |
-| Preview delay                   | 100 ms  | The time between hovering an icon and showing its windows, from 0 to 2000 ms.                                |
-| Show windows from other Spaces  | Off     | Adds the windows on other Spaces to the previews.                                                            |
-| Excluded Apps                   | None    | Revzen leaves these apps alone: the Dock handles their clicks, and they get no previews or scroll switching. |
-| Check for updates automatically | On      | Asks GitHub for a new release once a day.                                                                    |
-| Debug logging                   | Off     | Records what Revzen does, for a problem report (see [Report a problem](#report-a-problem)).                  |
+| Setting                         | Default | Effect                                                                                                                                     |
+|---------------------------------|---------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| Launch at login                 | On      | Starts Revzen when you log in. macOS may ask you to allow it in Login Items.                                                               |
+| Click to minimize and restore   | On      | Handles clicks on the Dock icon of the active app. Off: the Dock handles every click.                                                      |
+| Scroll to switch windows        | On      | Switches between the windows of an app when you scroll over its icon.                                                                      |
+| Show window previews            | On      | Shows the windows of an app when you hover its icon. Off: Revzen also takes no window images, and the next two settings are not available. |
+| Preview delay                   | 100 ms  | The time between hovering an icon and showing its windows, from 0 to 2000 ms.                                                              |
+| Show windows from other Spaces  | Off     | Adds the windows on other Spaces to the previews.                                                                                          |
+| Excluded Apps                   | None    | Revzen leaves these apps alone: the Dock handles their clicks, and they get no previews or scroll switching.                               |
+| Check for updates automatically | On      | Asks GitHub for a new release once a day.                                                                                                  |
+| Debug logging                   | Off     | Records what Revzen does, for a problem report (see [Report a problem](#report-a-problem)).                                                |
 
 Revzen follows the light and dark appearance of macOS.
 
@@ -92,7 +94,7 @@ Revzen checks for a new release once a day. If a check fails, for example withou
 1. Click "Download and Install". Revzen downloads the release and verifies it.
 2. Click "Install and Relaunch". Revzen quits, installs the update and opens again. If your account cannot write to the folder that holds Revzen, macOS asks for an administrator password.
 
-If you choose "Later" for a downloaded update, Revzen shows it again once a day while automatic checks are on.
+If you choose "Later" for a downloaded update, Revzen shows it again once a day while automatic checks are on. If a newer release is out by then, Revzen offers that one instead.
 
 Revzen installs a release only when all of these checks pass:
 
