@@ -6,8 +6,11 @@ struct RevzenApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        MenuBarExtra("Revzen", systemImage: "dock.rectangle") {
+        MenuBarExtra {
             MenuContent(model: appDelegate.model)
+        } label: {
+            // The symbol alone would name the menu "Dock" for VoiceOver.
+            Image(systemName: "dock.rectangle").accessibilityLabel("Revzen")
         }
         Settings {
             SettingsView(model: appDelegate.model)
