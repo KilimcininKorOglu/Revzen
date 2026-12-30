@@ -5,14 +5,24 @@ import RevzenCore
 import Synchronization
 
 /// Turns a click on a Dock icon into the Windows taskbar behavior: a click
-/// minimizes the focused window, and the next click restores it.
+/// minimizes the focused window, and the next click restores it. The click
+/// acts on release: a press that moves or stays down goes to the Dock, which
+/// drags the icon or opens its menu.
 /// Runs on the event tap thread.
 final class DockClickHandler: Sendable {
     private let dock: DockAX
     private let directory: AppDirectory
+    /// What a short click does.
+    private enum Click {
+        case minimize(AXElement, pid: pid_t, generation: Int)
+        case restore(AXElement, pid: pid_t)
+    }
+
     /// A swallowed mouse down must take its mouse up with it, or the Dock
     /// sees a release without a press.
-    private let swallowNextUp = Atomic<Bool>(false)
+    private let press = Mutex(DockPress<Click>())
+    /// Watches a held press for a drag or a long press.
+    private let pressWatch = DispatchQueue(label: "com.kilimcininkoroglu.revzen.press-watch", qos: .userInteractive)
     /// AX writes block until the target app answers, so they run off the tap thread.
     private let actions = DispatchQueue(label: "com.kilimcininkoroglu.revzen.window-actions", qos: .userInteractive)
     /// Waits for the window macOS focuses after a minimize. A separate queue,
@@ -24,7 +34,8 @@ final class DockClickHandler: Sendable {
 
     /// Runs before the window is minimized, while it is still capturable.
     private let beforeMinimize: @Sendable (AXElement, pid_t) async -> Void
-    /// Runs when a click opens the Dock menu of an app icon.
+    /// Runs when a click opens the Dock menu of an app icon, and when the
+    /// Dock gets a held press.
     private let onMenuClick: @Sendable () -> Void
 
     init(
@@ -41,41 +52,97 @@ final class DockClickHandler: Sendable {
 
     func handle(_ type: CGEventType, _ event: CGEvent) -> Bool {
         switch type {
+        case .leftMouseDown where event.getIntegerValueField(.eventSourceUserData) == Self.postedMark:
+            return !press.withLock { $0.postedPressArrived() }
         case .leftMouseDown where event.flags.contains(.maskControl), .rightMouseDown:
             // Control-click and right click open the Dock menu. The Dock keeps the click.
+            if type == .leftMouseDown { _ = press.withLock { $0.began(nil) } }
             if let item = dock.appItem(at: event.location) {
                 DebugLog.event(.click, "menu click on \(item.logName) at \(event.location.logText), preview hides")
                 onMenuClick()
             }
             return false
         case .leftMouseDown:
-            let swallow = handleMouseDown(event)
-            swallowNextUp.store(swallow, ordering: .relaxed)
-            return swallow
+            let click = click(for: event)
+            let token = press.withLock { $0.began(click) }
+            guard click != nil else { return false }
+            watchPress(token, at: event.location, deadline: .now() + Self.longPress)
+            return true
         case .leftMouseUp:
-            let swallow = swallowNextUp.exchange(false, ordering: .relaxed)
-            if swallow {
-                DebugLog.event(.click, "mouse up swallowed with its mouse down")
-            }
-            return swallow
+            guard let click = press.withLock({ $0.released() }) else { return false }
+            perform(click)
+            return true
         default:
             return false
         }
     }
 }
 
+// MARK: - A held press
+
 extension DockClickHandler {
-    private func handleMouseDown(_ event: CGEvent) -> Bool {
-        guard let item = dock.appItem(at: event.location) else { return false }
+    /// Marks the press that Revzen posts for the Dock ("Rvzn").
+    private static let postedMark: Int64 = 0x5276_7A6E
+    /// A click is shorter than this. The Dock opens the menu of an icon
+    /// some time after it gets the press.
+    private static let longPress: DispatchTimeInterval = .milliseconds(400)
+    /// The pointer moves this far, in points, before a press is a drag.
+    private static let dragDistance: CGFloat = 4
+
+    /// Gives the press to the Dock once the pointer moves or the button
+    /// stays down. The pointer is read here, because a tap for drag events
+    /// would put every drag of the system through Revzen.
+    private func watchPress(_ token: Int, at start: CGPoint, deadline: DispatchTime) {
+        pressWatch.asyncAfter(deadline: .now() + .milliseconds(15)) { [self] in
+            guard press.withLock({ $0.isHeld(token) }) else { return }
+            let point = CGEvent(source: nil)?.location ?? start
+            let moved = hypot(point.x - start.x, point.y - start.y) > Self.dragDistance
+            guard moved || DispatchTime.now() >= deadline else {
+                watchPress(token, at: start, deadline: deadline)
+                return
+            }
+            guard press.withLock({ $0.handOver(token) }) else { return }
+            DebugLog.event(.click, "press \(moved ? "moved" : "held"), the Dock gets it, preview hides")
+            onMenuClick()
+            Self.postPress(at: start)
+        }
+    }
+
+    private static func postPress(at point: CGPoint) {
+        guard let event = CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: point, mouseButton: .left)
+        else {
+            DebugLog.error(.click, "the press for the Dock could not be created")
+            return
+        }
+        event.flags = []
+        event.setIntegerValueField(.mouseEventClickState, value: 1)
+        event.setIntegerValueField(.eventSourceUserData, value: postedMark)
+        event.post(tap: .cghidEventTap)
+    }
+
+    private func perform(_ click: Click) {
+        switch click {
+        case .minimize(let window, let pid, let generation): minimize(window, pid: pid, generation: generation)
+        case .restore(let window, let pid): restore(window, pid: pid)
+        }
+    }
+}
+
+// MARK: - Clicks
+
+extension DockClickHandler {
+    /// The action of a short click, or nil when the Dock handles the press.
+    private func click(for event: CGEvent) -> Click? {
+        guard let item = dock.appItem(at: event.location) else { return nil }
         // Modified clicks keep their Dock meaning, for example
         // Command-click reveals the app in Finder.
         guard event.flags.isDisjoint(with: .revzenModifiers) else {
             DebugLog.event(.click, "\(item.logName): modified click, the Dock handles it")
-            return false
+            return nil
         }
         guard let app = dock.runningApp(for: item, in: directory) else {
             DebugLog.event(.click, "\(item.logName): not running, the Dock launches it")
-            return false
+            return nil
         }
         let excluded = directory.isExcluded(app)
         let isFrontmost = directory.isFrontmost(app.pid)
@@ -96,11 +163,11 @@ extension DockClickHandler {
                 + "focusedWindow=\(focused != nil) clickMinimized=\(restorable != nil) -> \(action)")
         switch action {
         case .passThrough:
-            return false
+            return nil
         case .minimizeFocused:
-            return focused.map { minimize($0, pid: app.pid, generation: generation) } ?? false
+            return focused.map { .minimize($0, pid: app.pid, generation: generation) }
         case .restoreClickMinimized:
-            return restorable.map { restore($0, pid: app.pid) } ?? false
+            return restorable.map { .restore($0, pid: app.pid) }
         }
     }
 
@@ -124,7 +191,7 @@ extension DockClickHandler {
     /// The AX write waits for the snapshot. By then a later click can have
     /// restored or replaced the window, so the job runs only for the latest
     /// click. The check runs on `actions`, in order with the restore job.
-    private func minimize(_ window: AXElement, pid: pid_t, generation: Int) -> Bool {
+    private func minimize(_ window: AXElement, pid: pid_t, generation: Int) {
         let token = clickMinimized.withLock { $0.record(window, pid: pid, generation: generation) }
         Task { [self] in
             await beforeMinimize(window, pid)
@@ -137,7 +204,6 @@ extension DockClickHandler {
                 watchFocus(after: window, pid: pid, token: token, deadline: .now() + Self.focusWait)
             }
         }
-        return true
     }
 
     /// The longest wait for macOS to focus another window after a minimize.
@@ -165,10 +231,9 @@ extension DockClickHandler {
         }
     }
 
-    private func restore(_ window: AXElement, pid: pid_t) -> Bool {
+    private func restore(_ window: AXElement, pid: pid_t) {
         clickMinimized.withLock { $0.forget(pid) }
         actions.async { WindowService.focus(AppWindow(element: window, pid: pid, isMinimized: true)) }
-        return true
     }
 }
 
