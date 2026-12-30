@@ -19,6 +19,7 @@ private final class Gate<Value: Sendable> {
     var isWaiting: Bool { !waiting.isEmpty }
 
     func finish(_ result: sending Result<Value, any Error>) {
+        guard !waiting.isEmpty else { return }  // `until` reported it
         let next = waiting.removeFirst()
         next.resume(with: result)
     }
@@ -35,6 +36,12 @@ private final class ReportBox {
     var report: UpdateInstaller.ProgressReport?
 }
 
+/// The time the service sees.
+@MainActor
+private final class Clock {
+    var now = Date()
+}
+
 private struct StepFailure: Error, LocalizedError {
     var errorDescription: String? { "step failed" }
 }
@@ -47,6 +54,7 @@ private final class Harness {
     let install = Gate<Void>()
     let verifyError = ErrorBox()
     let reports = ReportBox()
+    let clock = Clock()
     private(set) var presented = 0
     private let temporary = TemporaryDefaults()
     let service: UpdateService
@@ -65,7 +73,8 @@ private final class Harness {
             },
             verifyStaged: { [verifyError] _, _ in if let error = verifyError.error { throw error } },
             install: { [install] _ in try await install.wait() },
-            cleanUp: {}
+            cleanUp: {},
+            now: { [clock] in clock.now }
         )
         service = UpdateService(defaults: temporary.defaults, dependencies: dependencies)
         service.onPresent = { [unowned self] in presented += 1 }
@@ -110,6 +119,68 @@ private final class Harness {
         service.download()
         await answer(prepare, .success(Self.staged))
         await until { service.state == .ready(Self.staged, Self.newer) }
+    }
+
+    /// Chooses "Later" on the ready update, then runs the scheduled check of
+    /// the next day up to its GitHub request.
+    func reachReminder() async throws {
+        try await reachReady()
+        service.windowClosed()
+        clock.now += 25 * 60 * 60
+        service.start { true }
+        await until { release.calls == 2 }
+    }
+}
+
+@MainActor
+@Suite("UpdateService with a postponed update")
+struct PostponedUpdateTests {
+    @Test("The next daily check shows the ready update again")
+    func remindsDaily() async throws {
+        let harness = Harness()
+        defer { harness.finish() }
+        try await harness.reachReminder()
+        let shown = harness.presented
+        await harness.answer(harness.release, .success(try Harness.release("v1.1.0")))
+        await harness.until { harness.presented == shown + 1 }
+        #expect(harness.service.state == .ready(Harness.staged, Harness.newer))
+    }
+
+    @Test("The daily check offers a release that is newer than the ready update")
+    func offersNewerRelease() async throws {
+        let harness = Harness()
+        defer { harness.finish() }
+        try await harness.reachReminder()
+        let shown = harness.presented
+        let latest = try Harness.release("v1.2.0")
+        await harness.answer(harness.release, .success(latest))
+        await harness.until { harness.service.state == .available(latest, SemanticVersion(major: 1, minor: 2, patch: 0)) }
+        #expect(harness.presented == shown + 1)
+    }
+
+    @Test("A failed daily check keeps the ready update and stays silent")
+    func failedCheckKeepsReady() async throws {
+        let harness = Harness()
+        defer { harness.finish() }
+        try await harness.reachReminder()
+        let (shown, checked) = (harness.presented, harness.service.lastCheck)
+        await harness.answer(harness.release, .failure(StepFailure()))
+        for _ in 0..<100 { await Task.yield() }
+        #expect(harness.service.state == .ready(Harness.staged, Harness.newer))
+        #expect(harness.presented == shown)
+        #expect(harness.service.lastCheck == checked)
+    }
+
+    @Test("An install that starts during the daily check is not replaced by its result")
+    func installWins() async throws {
+        let harness = Harness()
+        defer { harness.finish() }
+        try await harness.reachReminder()
+        harness.service.installAndRelaunch()
+        await harness.answer(harness.release, .success(try Harness.release("v1.2.0")))
+        for _ in 0..<100 { await Task.yield() }
+        #expect(harness.service.state == .installing(Harness.newer))
+        await harness.answer(harness.install, .success(()))
     }
 }
 

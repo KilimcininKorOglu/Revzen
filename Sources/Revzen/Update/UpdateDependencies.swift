@@ -12,6 +12,7 @@ extension UpdateService {
         var install: @MainActor (URL) async throws -> Void
         /// Launch housekeeping: the relaunch report and the download cleanup.
         var cleanUp: @MainActor () -> Void
+        var now: @MainActor () -> Date = { Date() }
 
         static let live = Dependencies(
             latestRelease: { try await UpdateChecker.latestRelease() },

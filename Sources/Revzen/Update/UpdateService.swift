@@ -92,11 +92,15 @@ final class UpdateService {
 
 extension UpdateService {
     private func checkIfDue() {
-        guard isAutoCheckEnabled(), UpdateSchedule.isDue(lastCheck: lastCheck, now: Date()) else { return }
+        guard isAutoCheckEnabled(), UpdateSchedule.isDue(lastCheck: lastCheck, now: dependencies.now()) else { return }
         Task { await check(manual: false) }
     }
 
     private func check(manual: Bool) async {
+        if !manual, case .ready(_, let staged) = state {
+            await remind(of: staged)
+            return
+        }
         guard !isBusy else {
             if manual { joinRunningStep() }
             return
@@ -105,16 +109,40 @@ extension UpdateService {
         DebugLog.event(.update, "checking GitHub (\(manual ? "manual" : "scheduled"))")
         if manual { onPresent?() }
         do {
-            let release = try await dependencies.latestRelease()
-            // A failed check does not count: at login the network is often
-            // not up yet, and the next hourly poll then asks again.
-            let now = Date()
-            lastCheck = now
-            defaults.set(now, forKey: Self.lastCheckKey)
+            let release = try await latestRelease()
             apply(release, manual: takeManual(manual))
         } catch {
             DebugLog.error(.update, "update check failed: \(error.localizedDescription)")
             state = takeManual(manual) ? .failed(error.localizedDescription) : .idle
+        }
+    }
+
+    /// Asks GitHub and records the time of the answer. A failed check does
+    /// not count: at login the network is often not up yet, and the next
+    /// hourly poll then asks again.
+    private func latestRelease() async throws -> GitHubRelease {
+        let release = try await dependencies.latestRelease()
+        let now = dependencies.now()
+        lastCheck = now
+        defaults.set(now, forKey: Self.lastCheckKey)
+        return release
+    }
+
+    /// The daily check while a verified update waits for its install: shows
+    /// that update again, or offers a release that is newer. The state stays
+    /// `ready` during the request, so an install can start meanwhile.
+    private func remind(of staged: SemanticVersion) async {
+        DebugLog.event(.update, "checking GitHub (scheduled, \(staged) waits for its install)")
+        do {
+            let release = try await latestRelease()
+            guard case .ready(_, staged) = state else { return }
+            if ReleaseVerification.isNewer(release.version, than: staged), let latest = release.version {
+                DebugLog.event(.update, "\(latest) replaces the waiting \(staged)")
+                state = .available(release, latest)
+            }
+            onPresent?()
+        } catch {
+            DebugLog.error(.update, "update check failed: \(error.localizedDescription)")
         }
     }
 
