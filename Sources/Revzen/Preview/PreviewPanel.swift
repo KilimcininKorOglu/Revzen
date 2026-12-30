@@ -169,6 +169,13 @@ private struct PreviewTile: View {
         .onTapGesture(perform: clicked)
         .overlay { MiddleClickCatcher(action: middleClicked) }
         .help(window.title)
+        // One button for VoiceOver, with the close as its second action.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(window.title.isEmpty ? "Untitled window" : window.title)
+        .accessibilityValue(window.window.isMinimized ? "Minimized" : "")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, clicked)
+        .accessibilityAction(named: "Close Window", closeClicked)
     }
 
     @ViewBuilder private var thumbnail: some View {
