@@ -106,6 +106,23 @@ struct ClickMinimizeMemoryTests {
         #expect(!memory.isLatest(second, for: 42))
     }
 
+    @Test("A second click that comes before the window is minimized restores it")
+    func minimizing() {
+        var memory = ClickMinimizeMemory<String>()
+        #expect(!memory.isMinimizing(42))
+        let first = memory.record("editor", pid: 42, generation: 3)
+        #expect(memory.isMinimizing(42))
+        // Once minimized, a window that is open again was restored by the user.
+        memory.recordMinimized(pid: 42, token: first)
+        #expect(!memory.isMinimizing(42))
+        // The report of an older click says nothing about the new one.
+        let second = memory.record("editor", pid: 42, generation: 3)
+        memory.recordMinimized(pid: 42, token: first)
+        #expect(memory.isMinimizing(42))
+        memory.recordFocusAfterMinimize(nil, pid: 42, token: second)
+        #expect(!memory.isMinimizing(42))
+    }
+
     /// macOS focused `after` once the minimize of "alpha" ended ("pending":
     /// not recorded yet), and `focused` is focused at the next click.
     struct FocusCase: Sendable, CustomTestStringConvertible {

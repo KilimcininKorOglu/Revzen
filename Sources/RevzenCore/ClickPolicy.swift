@@ -61,6 +61,8 @@ public struct ClickMinimizeMemory<Window: Sendable & Equatable>: Sendable {
         let generation: Int
         let token: Int
         var focusAfter = FocusAfter.pending
+        /// The window was seen minimized since the click.
+        var isMinimized = false
     }
 
     private var entries: [Int32: Entry] = [:]
@@ -94,11 +96,25 @@ public struct ClickMinimizeMemory<Window: Sendable & Equatable>: Sendable {
         return entry.window
     }
 
+    /// True from the click until the window was seen minimized. The window
+    /// still reports that it is not minimized then, because the minimize
+    /// waits for the snapshot and the animation.
+    public func isMinimizing(_ pid: Int32) -> Bool {
+        entries[pid]?.isMinimized == false
+    }
+
+    /// The window of the click with `token` is minimized now.
+    public mutating func recordMinimized(pid: Int32, token: Int) {
+        guard entries[pid]?.token == token else { return }
+        entries[pid]?.isMinimized = true
+    }
+
     /// Records the window macOS focused after the minimize of the click with
     /// `token`, or nil when it focused none. Ignored for an older click.
     public mutating func recordFocusAfterMinimize(_ focused: Window?, pid: Int32, token: Int) {
         guard entries[pid]?.token == token else { return }
         entries[pid]?.focusAfter = .window(focused)
+        entries[pid]?.isMinimized = true
     }
 
     /// True when `focused` is not the window macOS focused after the

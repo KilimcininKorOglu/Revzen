@@ -182,12 +182,14 @@ extension DockClickHandler {
         }
     }
 
-    /// The window that the previous click minimized, while it is still
-    /// minimized and the user did not move to another window of the app. A
-    /// window that the user restored some other way is forgotten.
+    /// The window that the previous click minimized, or minimizes right now,
+    /// while it is still minimized and the user did not move to another
+    /// window of the app. A window that the user restored some other way is
+    /// forgotten.
     private func clickMinimizedWindow(of pid: pid_t, generation: Int, focused: AXElement?) -> AXElement? {
         guard let window = clickMinimized.withLock({ $0.window(of: pid, generation: generation) }) else { return nil }
-        guard window.bool(kAXMinimizedAttribute) == true else {
+        // A quick second click comes before the window reports minimized.
+        guard clickMinimized.withLock({ $0.isMinimizing(pid) }) || window.bool(kAXMinimizedAttribute) == true else {
             clickMinimized.withLock { $0.forget(pid) }
             return nil
         }
@@ -221,11 +223,14 @@ extension DockClickHandler {
     /// Measured: about 400 ms, the length of the minimize animation.
     private static let focusWait: DispatchTimeInterval = .seconds(2)
 
-    /// Records the window that macOS focuses after the minimize, or nil when
-    /// it focuses none before the deadline. Stops when a later click
-    /// replaced this one.
+    /// Records when the window is minimized, and the window that macOS
+    /// focuses after that, or nil when it focuses none before the deadline.
+    /// Stops when a later click replaced this one.
     private func watchFocus(after minimized: AXElement, pid: pid_t, token: Int, deadline: DispatchTime) {
         guard clickMinimized.withLock({ $0.isLatest(token, for: pid) }) else { return }
+        if minimized.withTimeout(AXElement.actionTimeout).bool(kAXMinimizedAttribute) == true {
+            clickMinimized.withLock { $0.recordMinimized(pid: pid, token: token) }
+        }
         let focused = AXElement.application(pid, timeout: AXElement.actionTimeout).element(kAXFocusedWindowAttribute)
         if let focused, focused != minimized {
             clickMinimized.withLock { $0.recordFocusAfterMinimize(focused, pid: pid, token: token) }
