@@ -44,6 +44,7 @@ Revzen turns on launch at login once, on the first launch. If you turn it off in
 
 - Click the Dock icon of the active app to minimize its focused window. Click again to restore that window.
 - If you switch to another window of the app in between, the next click minimizes that window instead.
+- The window minimizes when you release the button. Drag the icon to move it in the Dock, or hold the button down to open its Dock menu.
 - Clicks with Command, Option, Control or Shift keep their Dock meaning. So do clicks on the icon of an app that is not active.
 
 ### Window previews
