@@ -12,6 +12,9 @@ final class PreviewController {
     private lazy var panel = PreviewPanel(model: model)
     private lazy var hover = DockHoverObserver(dock: dock) { [weak self] item in self?.hoverChanged(item) }
 
+    /// Reports when a window of the previewed app is minimized or restored.
+    private lazy var windowState = WindowStateObserver { [weak self] in self?.windowStateChanged() }
+
     /// Receives pointer moves from the event tap while a preview is pending or shown.
     private(set) lazy var pointer = PointerTracker { [weak self] point in self?.pointerMoved(to: point) }
 
@@ -121,6 +124,7 @@ final class PreviewController {
     /// `afterClose` is true when a window was closed from this preview.
     private func show(_ app: RunningApp, for item: DockItem, afterClose: Bool = false) async {
         let pid = app.pid
+        windowState.observe(pid)
         let includeOtherSpaces = directory.settings.showOtherSpaces
         let windows = await Task.detached {
             WindowService.previewWindows(of: pid, includeOtherSpaces: includeOtherSpaces)
@@ -201,6 +205,14 @@ final class PreviewController {
         Task.detached { WindowService.focus(window.window) }
     }
 
+    /// Lists the windows again, so the open preview dims a minimized window
+    /// and shows a restored one normally.
+    private func windowStateChanged() {
+        guard panel.isVisible, let anchor, let app = dock.runningApp(for: anchor, in: directory) else { return }
+        pending?.cancel()
+        pending = Task { [weak self] in await self?.show(app, for: anchor) }
+    }
+
     /// Closes the window, then lists the app's windows again. The list is
     /// read back instead of edited, because the app can refuse the close,
     /// for example with a save dialog.
@@ -272,6 +284,7 @@ final class PreviewController {
         pending?.cancel()
         pending = nil
         anchor = nil
+        windowState.stop()
         updateTracking()
         pointer.setPanelFrame(nil)
         panel.orderOut(nil)
