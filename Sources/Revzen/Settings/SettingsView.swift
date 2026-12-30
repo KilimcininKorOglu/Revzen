@@ -8,7 +8,8 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            GeneralSection(model: model, loginItem: model.loginItem)
+            GeneralSection(loginItem: model.loginItem)
+            DockSection(settings: $model.settings)
             ExcludedAppsSection(excluded: $model.settings.excludedBundleIDs)
             PermissionsSection(permissions: model.permissions)
             UpdatesSection(autoCheck: $model.settings.autoCheckUpdates, updates: model.updates)
@@ -26,7 +27,6 @@ struct SettingsView: View {
 }
 
 private struct GeneralSection: View {
-    @Bindable var model: AppModel
     @Bindable var loginItem: LoginItem
 
     var body: some View {
@@ -37,21 +37,37 @@ private struct GeneralSection: View {
                     Button("Open Login Items…", action: loginItem.openSystemSettings)
                 }
             }
-            LabeledContent {
-                HStack {
-                    Slider(value: hoverDelay, in: sliderRange, step: 50)
-                    Text("\(model.settings.hoverDelayMs) ms")
-                        .monospacedDigit()
-                        .frame(width: 64, alignment: .trailing)
+        }
+    }
+}
+
+/// What Revzen does with the Dock icons, each switchable on its own.
+private struct DockSection: View {
+    @Binding var settings: RevzenSettings
+
+    var body: some View {
+        Section("Dock") {
+            Toggle("Click to minimize and restore", isOn: $settings.minimizeOnClick)
+            Toggle("Scroll to switch windows", isOn: $settings.switchOnScroll)
+            Toggle("Show window previews", isOn: $settings.showPreviews)
+            Group {
+                LabeledContent {
+                    HStack {
+                        Slider(value: hoverDelay, in: sliderRange, step: 50)
+                        Text("\(settings.hoverDelayMs) ms")
+                            .monospacedDigit()
+                            .frame(width: 64, alignment: .trailing)
+                    }
+                } label: {
+                    Text("Preview delay")
+                    Text("Time between hovering a Dock icon and showing its windows.")
                 }
-            } label: {
-                Text("Preview delay")
-                Text("Time between hovering a Dock icon and showing its windows.")
+                Toggle(isOn: $settings.showOtherSpaces) {
+                    Text("Show windows from other Spaces")
+                    Text("Off: the preview lists only the windows of the current Space.")
+                }
             }
-            Toggle(isOn: $model.settings.showOtherSpaces) {
-                Text("Show windows from other Spaces")
-                Text("Off: the preview lists only the windows of the current Space.")
-            }
+            .disabled(!settings.showPreviews)
         }
     }
 
@@ -61,8 +77,8 @@ private struct GeneralSection: View {
 
     private var hoverDelay: Binding<Double> {
         Binding(
-            get: { Double(model.settings.hoverDelayMs) },
-            set: { model.settings.hoverDelayMs = Int($0) }
+            get: { Double(settings.hoverDelayMs) },
+            set: { settings.hoverDelayMs = Int($0) }
         )
     }
 }

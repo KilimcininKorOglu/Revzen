@@ -8,7 +8,6 @@ final class PreviewController {
     private let dock: DockAX
     private let directory: AppDirectory
     private let snapshots: WindowSnapshotter
-    private let settings: @MainActor () -> RevzenSettings
     private let model = PreviewModel()
     private lazy var panel = PreviewPanel(model: model)
     private lazy var hover = DockHoverObserver(dock: dock) { [weak self] item in self?.hoverChanged(item) }
@@ -26,16 +25,10 @@ final class PreviewController {
     private var region = PreviewRegion()
     private var pending: Task<Void, Never>?
 
-    init(
-        dock: DockAX,
-        directory: AppDirectory,
-        snapshots: WindowSnapshotter,
-        settings: @escaping @MainActor () -> RevzenSettings
-    ) {
+    init(dock: DockAX, directory: AppDirectory, snapshots: WindowSnapshotter) {
         self.dock = dock
         self.directory = directory
         self.snapshots = snapshots
-        self.settings = settings
         model.onSelect = { [weak self] window in self?.select(window) }
         model.onClose = { [weak self] window in self?.close(window) }
     }
@@ -96,8 +89,9 @@ final class PreviewController {
     }
 
     private func schedule(_ item: DockItem) {
-        guard let app = runningApp(for: item), !directory.isExcluded(app) else {
-            DebugLog.event(.preview, "\(item.logName): not running or excluded, no preview")
+        let settings = directory.settings
+        guard settings.showPreviews, let app = runningApp(for: item), !directory.isExcluded(app) else {
+            DebugLog.event(.preview, "\(item.logName): previews off, not running or excluded, no preview")
             // The preview of the icon the pointer came from would stay open
             // over this one.
             hoverState.hoveredHasNoPreview()
@@ -109,7 +103,7 @@ final class PreviewController {
             return
         }
         // Moving between icons with the panel open switches at once, as on Windows.
-        let delay: Duration = panel.isVisible ? .zero : .milliseconds(settings().hoverDelayMs)
+        let delay: Duration = panel.isVisible ? .zero : .milliseconds(settings.hoverDelayMs)
         DebugLog.event(.preview, "\(app.logName): preview in \(delay)")
         anchor = item
         updateTracking()
@@ -127,7 +121,7 @@ final class PreviewController {
     /// `afterClose` is true when a window was closed from this preview.
     private func show(_ app: RunningApp, for item: DockItem, afterClose: Bool = false) async {
         let pid = app.pid
-        let includeOtherSpaces = settings().showOtherSpaces
+        let includeOtherSpaces = directory.settings.showOtherSpaces
         let windows = await Task.detached {
             WindowService.previewWindows(of: pid, includeOtherSpaces: includeOtherSpaces)
         }.value

@@ -26,9 +26,10 @@ final class DockScrollHandler: Sendable {
     }
 
     /// Returns true to swallow the event: every scroll over the icon of a
-    /// running, not excluded app belongs to Revzen.
+    /// running, not excluded app belongs to Revzen while the switch is on.
     func handle(_ event: CGEvent) -> Bool {
-        guard let item = dock.appItem(at: event.location),
+        guard directory.settings.switchOnScroll,
+            let item = dock.appItem(at: event.location),
             let app = dock.runningApp(for: item, in: directory),
             !directory.isExcluded(app)
         else { return false }

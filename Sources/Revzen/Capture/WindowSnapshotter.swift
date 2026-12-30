@@ -90,7 +90,8 @@ final class WindowSnapshotter {
     }
 
     /// Captures one visible window of the app. Excluded apps, apps without a
-    /// Dock icon and Revzen itself are skipped.
+    /// Dock icon and Revzen itself are skipped, and every app while the
+    /// previews are off.
     func snapshot(_ element: AXElement, pid: pid_t) async {
         await snapshot(pid: pid) {
             WindowService.previewWindow(AppWindow(element: element, pid: pid, isMinimized: false))
@@ -115,7 +116,7 @@ final class WindowSnapshotter {
     }
 
     private func isSkipped(_ pid: pid_t) -> Bool {
-        guard let app = directory.app(pid: pid) else { return true }
+        guard directory.settings.showPreviews, let app = directory.app(pid: pid) else { return true }
         return directory.isExcluded(app)
     }
 }

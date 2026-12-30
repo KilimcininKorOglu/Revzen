@@ -14,14 +14,14 @@ final class DockServices {
     /// Pointer moves, enabled only while the preview tracks the pointer.
     private var moveTap: EventTap?
 
-    init(excludedBundleIDs: Set<String>, settings: @escaping @MainActor () -> RevzenSettings) {
-        directory.setExcluded(excludedBundleIDs)
+    init(settings: RevzenSettings) {
+        directory.apply(settings)
         snapshots = WindowSnapshotter(directory: directory)
-        preview = PreviewController(dock: dock, directory: directory, snapshots: snapshots, settings: settings)
+        preview = PreviewController(dock: dock, directory: directory, snapshots: snapshots)
     }
 
-    func setExcluded(_ bundleIDs: Set<String>) {
-        directory.setExcluded(bundleIDs)
+    func apply(_ settings: RevzenSettings) {
+        directory.apply(settings)
     }
 
     func start() throws {

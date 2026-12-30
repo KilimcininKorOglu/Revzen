@@ -133,7 +133,7 @@ extension DockClickHandler {
 extension DockClickHandler {
     /// The action of a short click, or nil when the Dock handles the press.
     private func click(for event: CGEvent) -> Click? {
-        guard let item = dock.appItem(at: event.location) else { return nil }
+        guard directory.settings.minimizeOnClick, let item = dock.appItem(at: event.location) else { return nil }
         // Modified clicks keep their Dock meaning, for example
         // Command-click reveals the app in Finder.
         guard event.flags.isDisjoint(with: .revzenModifiers) else {

@@ -67,7 +67,8 @@ enum DebugLog {
 
 extension RevzenSettings {
     var logDescription: String {
-        "delay=\(hoverDelayMs)ms excluded=\(excludedBundleIDs.sorted()) otherSpaces=\(showOtherSpaces) "
+        "click=\(minimizeOnClick) previews=\(showPreviews) scroll=\(switchOnScroll) "
+            + "delay=\(hoverDelayMs)ms excluded=\(excludedBundleIDs.sorted()) otherSpaces=\(showOtherSpaces) "
             + "autoUpdate=\(autoCheckUpdates) debug=\(debugLogging)"
     }
 }

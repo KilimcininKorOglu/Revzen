@@ -85,6 +85,27 @@ final class RevzenSettingsTests {
         #expect(settings.hoverDelayMs == 300)
     }
 
+    @Test("Each Dock feature stays off after a relaunch, without turning off the others")
+    func featuresAreStored() throws {
+        let (store, _) = makeStore()
+        let choices = [
+            RevzenSettings(minimizeOnClick: false), RevzenSettings(showPreviews: false), RevzenSettings(switchOnScroll: false)
+        ]
+        for saved in choices {
+            try store.save(saved)
+            #expect(try store.load() == saved)
+        }
+    }
+
+    @Test("After an update from a build without the feature switches, every Dock feature stays on")
+    func olderSettingsKeepFeatures() throws {
+        let (store, defaults) = makeStore()
+        let json = #"{"hoverDelayMs":300,"excludedBundleIDs":[],"showOtherSpaces":true,"autoCheckUpdates":false}"#
+        defaults.set(Data(json.utf8), forKey: SettingsStore.key)
+        let settings = try store.load()
+        #expect(settings.minimizeOnClick && settings.showPreviews && settings.switchOnScroll)
+    }
+
     @Test("A corrupt stored value is reported, not silently replaced by defaults")
     func corruptValueThrows() {
         let (store, defaults) = makeStore()

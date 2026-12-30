@@ -14,7 +14,7 @@ final class AppModel {
             guard settings != oldValue else { return }
             DebugLog.setEnabled(settings.debugLogging)
             DebugLog.event(.settings, "changed: \(settings.logDescription)")
-            services?.setExcluded(settings.excludedBundleIDs)
+            services?.apply(settings)
             do {
                 try store.save(settings)
             } catch {
@@ -67,9 +67,7 @@ final class AppModel {
     }
 
     private func startServices() {
-        let services = DockServices(excludedBundleIDs: settings.excludedBundleIDs) { [weak self] in
-            self?.settings ?? RevzenSettings()
-        }
+        let services = DockServices(settings: settings)
         do {
             try services.start()
             self.services = services

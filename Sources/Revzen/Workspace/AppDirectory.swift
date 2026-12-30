@@ -9,7 +9,7 @@ struct RunningApp: Sendable, Equatable {
     let bundleURL: URL
 }
 
-/// Running apps, the frontmost app and the excluded bundle IDs, readable from
+/// Running apps, the frontmost app and the user's settings, readable from
 /// any thread. The main actor keeps it current from `NSWorkspace`
 /// notifications, so the event tap never touches AppKit.
 final class AppDirectory: Sendable {
@@ -18,7 +18,7 @@ final class AppDirectory: Sendable {
         /// which the Dock lists their icons.
         var appsByURL: [URL: [RunningApp]] = [:]
         var frontmostPID: pid_t?
-        var excludedBundleIDs: Set<String> = []
+        var settings = RevzenSettings()
         /// Counts app activations, so a click can tell whether the app
         /// stayed frontmost since an earlier click.
         var activationGeneration = 0
@@ -47,11 +47,16 @@ final class AppDirectory: Sendable {
 
     func isExcluded(_ app: RunningApp) -> Bool {
         guard let bundleID = app.bundleID else { return false }
-        return state.withLock { $0.excludedBundleIDs.contains(bundleID) }
+        return state.withLock { $0.settings.excludedBundleIDs.contains(bundleID) }
     }
 
-    func setExcluded(_ bundleIDs: Set<String>) {
-        state.withLock { $0.excludedBundleIDs = bundleIDs }
+    /// The user's settings as the event tap thread sees them.
+    var settings: RevzenSettings {
+        state.withLock { $0.settings }
+    }
+
+    func apply(_ settings: RevzenSettings) {
+        state.withLock { $0.settings = settings }
     }
 
     @MainActor
