@@ -42,6 +42,12 @@ private final class Clock {
     var now = Date()
 }
 
+/// Why the app cannot be replaced where it is.
+@MainActor
+private final class PlaceBox {
+    var problem: String?
+}
+
 private struct StepFailure: Error, LocalizedError {
     var errorDescription: String? { "step failed" }
 }
@@ -55,6 +61,7 @@ private final class Harness {
     let verifyError = ErrorBox()
     let reports = ReportBox()
     let clock = Clock()
+    let place = PlaceBox()
     private(set) var presented = 0
     private let temporary = TemporaryDefaults()
     let service: UpdateService
@@ -74,7 +81,8 @@ private final class Harness {
             verifyStaged: { [verifyError] _, _ in if let error = verifyError.error { throw error } },
             install: { [install] _ in try await install.wait() },
             cleanUp: {},
-            now: { [clock] in clock.now }
+            now: { [clock] in clock.now },
+            placeProblem: { [place] in place.problem }
         )
         service = UpdateService(defaults: temporary.defaults, dependencies: dependencies)
         service.onPresent = { [unowned self] in presented += 1 }
@@ -305,6 +313,19 @@ struct UpdateServiceTests {
         #expect(harness.service.state == .idle)
         harness.service.checkNow()
         await harness.until { harness.release.calls == 2 }
+    }
+
+    @Test("On a disk image, the update says what to do and neither downloads nor installs")
+    func diskImage() async throws {
+        let harness = Harness()
+        defer { harness.finish() }
+        harness.place.problem = "move the app first"
+        try await harness.reachAvailable()
+        harness.service.download()
+        for _ in 0..<100 { await Task.yield() }
+        #expect(harness.service.state == .failed("move the app first"))
+        #expect(harness.prepare.calls == 0)
+        #expect(harness.install.calls == 0)
     }
 
     @Test("A second install request during an install starts no second install")

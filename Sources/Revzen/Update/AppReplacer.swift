@@ -14,8 +14,8 @@ enum AppReplacer {
             case .cancelled:
                 "The administrator password prompt was cancelled."
             case .administratorCopy(let detail):
-                "Revzen could not copy the update into its folder, so the installed version is unchanged. "
-                    + "Try again, or install the update from the GitHub release page. (\(detail))"
+                "Revzen could not copy the app into its folder, so nothing was changed. "
+                    + "Try again, or install Revzen from the GitHub release page. (\(detail))"
             }
         }
     }
@@ -29,21 +29,40 @@ enum AppReplacer {
         } else {
             try await replaceAsAdministrator(target, with: staged)
         }
-        try relaunchAfterExit(target)
+        try relaunch(target)
+    }
+
+    /// Copies `source`, which stays in place, to `target`. An app that is
+    /// already there is replaced.
+    static func copy(_ source: URL, to target: URL) async throws {
+        if FileManager.default.isWritableFile(atPath: target.deletingLastPathComponent().path) {
+            _ = try await ProcessRunner.run("/bin/sh", ["-c", swapScript, "sh", source.path, target.path])
+        } else {
+            try await replaceAsAdministrator(target, with: source)
+        }
+    }
+
+    /// Quits, and opens `app` once this process has exited.
+    static func relaunch(_ app: URL) throws {
+        try relaunchAfterExit(app)
         NSApp.terminate(nil)
     }
 
     /// Copies the new app next to the installed one, then swaps the two with
     /// renames. The installed app stays in place until the copy is complete,
-    /// and a failed swap moves it back.
+    /// and a failed swap moves it back. The callers verified the new app, so
+    /// the copy drops the download mark of macOS. `--noqtn` drops the mark
+    /// that comes from a marked disk image, `xattr` the one on the app itself.
     private static let swapScript = """
         new="$2.new"
         old="$2.old"
         /bin/rm -rf "$new" "$old"
-        /usr/bin/ditto "$1" "$new" || { /bin/rm -rf "$new"; exit 1; }
-        /bin/mv "$2" "$old" || { /bin/rm -rf "$new"; exit 1; }
+        /usr/bin/ditto --noqtn "$1" "$new" && /usr/bin/xattr -dr com.apple.quarantine "$new" || { /bin/rm -rf "$new"; exit 1; }
+        if [ -e "$2" ]; then
+          /bin/mv "$2" "$old" || { /bin/rm -rf "$new"; exit 1; }
+        fi
         if ! /bin/mv "$new" "$2"; then
-          /bin/mv "$old" "$2"
+          [ ! -e "$old" ] || /bin/mv "$old" "$2"
           /bin/rm -rf "$new"
           exit 1
         fi

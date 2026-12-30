@@ -177,6 +177,11 @@ extension UpdateService {
     /// Downloads and verifies the release shown in the window.
     func download() {
         guard case .available(let release, let version) = state else { return }
+        if let problem = dependencies.placeProblem() {
+            DebugLog.event(.update, "\(version) not downloaded: \(problem)")
+            state = .failed(problem)
+            return
+        }
         state = .downloading(release, version)
         progress = nil
         perform("download") { [self] in

@@ -23,7 +23,7 @@ enum UpdateFailure: Error, LocalizedError {
         case .signature(let failure): "The minisign signature is not valid (\(failure))."
         case .wrongTrustedComment(let comment): "The signature belongs to another release: \(comment)."
         case .mountPointMissing: "The disk image did not report a mount point."
-        case .codeSignature(let status): "The new app is not notarized or not signed by the developer (OSStatus \(status))."
+        case .codeSignature(let status): "The app is not notarized or not signed by the developer (OSStatus \(status))."
         case .wrongApp(let detail): "The disk image holds an unexpected app: \(detail)."
         case .untrustedURL(let url): "The release lists a download outside the GitHub releases of Revzen: \(url)."
         }

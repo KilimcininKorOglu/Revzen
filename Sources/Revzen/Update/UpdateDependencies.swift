@@ -13,6 +13,8 @@ extension UpdateService {
         /// Launch housekeeping: the relaunch report and the download cleanup.
         var cleanUp: @MainActor () -> Void
         var now: @MainActor () -> Date = { Date() }
+        /// Why the app cannot be replaced where it runs, or nil.
+        var placeProblem: @MainActor () -> String? = { AppMover.updateProblem }
 
         static let live = Dependencies(
             latestRelease: { try await UpdateChecker.latestRelease() },

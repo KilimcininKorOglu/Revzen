@@ -40,8 +40,21 @@ final class AppModel {
         DebugLog.event(.settings, "loaded: \(settings.logDescription)")
     }
 
+    /// On a disk image, Revzen first offers to move to Applications. The
+    /// login item default waits for that, because it applies only once and
+    /// would point to the disk image.
     func start() {
-        loginItem.applyDefault()
+        guard AppMover.isOnReadOnlyVolume else {
+            loginItem.applyDefault()
+            run()
+            return
+        }
+        Task {
+            if await !AppMover.offerMove() { run() }
+        }
+    }
+
+    private func run() {
         startUpdates()
         if !permissions.accessibility {
             permissions.requestAccessibility()
