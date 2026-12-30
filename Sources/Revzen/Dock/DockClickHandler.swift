@@ -63,11 +63,7 @@ final class DockClickHandler: Sendable {
             }
             return false
         case .leftMouseDown:
-            let click = click(for: event)
-            let token = press.withLock { $0.began(click) }
-            guard click != nil else { return false }
-            watchPress(token, at: event.location, deadline: .now() + Self.longPress)
-            return true
+            return pressed(event)
         case .leftMouseUp:
             guard let click = press.withLock({ $0.released() }) else { return false }
             perform(click)
@@ -75,6 +71,18 @@ final class DockClickHandler: Sendable {
         default:
             return false
         }
+    }
+
+    /// True when Revzen holds the press back from the Dock.
+    private func pressed(_ event: CGEvent) -> Bool {
+        guard let item = dock.appItem(at: event.location) else {
+            _ = press.withLock { $0.began(nil) }
+            return false
+        }
+        let click = click(on: item, flags: event.flags)
+        let token = press.withLock { click == nil ? $0.passedToDock() : $0.began(click) }
+        watchPress(token, at: event.location, deadline: .now() + Self.longPress)
+        return click != nil
     }
 }
 
@@ -90,21 +98,24 @@ extension DockClickHandler {
     private static let dragDistance: CGFloat = 4
 
     /// Gives the press to the Dock once the pointer moves or the button
-    /// stays down. The pointer is read here, because a tap for drag events
-    /// would put every drag of the system through Revzen.
+    /// stays down. A press that the Dock got at once only hides the preview
+    /// then, because the Dock drags the icon or opens its menu. The pointer
+    /// is read here, because a tap for drag events would put every drag of
+    /// the system through Revzen.
     private func watchPress(_ token: Int, at start: CGPoint, deadline: DispatchTime) {
         pressWatch.asyncAfter(deadline: .now() + .milliseconds(15)) { [self] in
-            guard press.withLock({ $0.isHeld(token) }) else { return }
+            guard press.withLock({ $0.isHeld(token) || $0.isPassed(token) }) else { return }
             let point = CGEvent(source: nil)?.location ?? start
             let moved = hypot(point.x - start.x, point.y - start.y) > Self.dragDistance
             guard moved || DispatchTime.now() >= deadline else {
                 watchPress(token, at: start, deadline: deadline)
                 return
             }
-            guard press.withLock({ $0.handOver(token) }) else { return }
-            DebugLog.event(.click, "press \(moved ? "moved" : "held"), the Dock gets it, preview hides")
+            let (mustPost, isPassed) = press.withLock { ($0.handOver(token), $0.isPassed(token)) }
+            guard mustPost || isPassed else { return }
+            DebugLog.event(.click, "press \(moved ? "moved" : "held"), the Dock \(mustPost ? "gets" : "has") it, preview hides")
             onMenuClick()
-            Self.postPress(at: start)
+            if mustPost { Self.postPress(at: start) }
         }
     }
 
@@ -132,11 +143,11 @@ extension DockClickHandler {
 
 extension DockClickHandler {
     /// The action of a short click, or nil when the Dock handles the press.
-    private func click(for event: CGEvent) -> Click? {
-        guard directory.settings.minimizeOnClick, let item = dock.appItem(at: event.location) else { return nil }
+    private func click(on item: DockItem, flags: CGEventFlags) -> Click? {
+        guard directory.settings.minimizeOnClick else { return nil }
         // Modified clicks keep their Dock meaning, for example
         // Command-click reveals the app in Finder.
-        guard event.flags.isDisjoint(with: .revzenModifiers) else {
+        guard flags.isDisjoint(with: .revzenModifiers) else {
             DebugLog.event(.click, "\(item.logName): modified click, the Dock handles it")
             return nil
         }

@@ -13,6 +13,8 @@ public struct DockPress<Click: Sendable>: Sendable {
         case held(Click)
         /// Posted for the Dock, not yet back at the event tap.
         case posted(Click)
+        /// On an icon, and the Dock got it at once.
+        case passed
     }
 
     private var phase = Phase.none
@@ -29,6 +31,21 @@ public struct DockPress<Click: Sendable>: Sendable {
         phase = click.map(Phase.held) ?? .none
         token += 1
         return token
+    }
+
+    /// A new press on an icon that goes to the Dock at once, for example on
+    /// the icon of an app that is not active. The Dock drags that icon or
+    /// opens its menu too. Returns the token of this press.
+    public mutating func passedToDock() -> Int {
+        let token = began(nil)
+        phase = .passed
+        return token
+    }
+
+    /// True while the press with `token`, which the Dock got at once, is down.
+    public func isPassed(_ token: Int) -> Bool {
+        guard token == self.token, case .passed = phase else { return false }
+        return true
     }
 
     /// True while the press with `token` is held back.
@@ -60,7 +77,7 @@ public struct DockPress<Click: Sendable>: Sendable {
     public mutating func released() -> Click? {
         defer { phase = .none }
         switch phase {
-        case .none:
+        case .none, .passed:
             return nil
         case .held(let click):
             return click
