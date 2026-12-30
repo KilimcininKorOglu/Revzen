@@ -141,7 +141,7 @@ final class PreviewController {
         let layout = PreviewLayout(
             count: windows.count,
             edge: edge,
-            available: edge.isVertical ? screen.cgFrame.height : screen.cgFrame.width
+            available: (edge.isVertical ? screen.cgFrame.height : screen.cgFrame.width) - 2 * PanelPlacement.margin
         )
         // Cached images show at once: the last live image of a minimized
         // window, and the previous image of a live window until the new

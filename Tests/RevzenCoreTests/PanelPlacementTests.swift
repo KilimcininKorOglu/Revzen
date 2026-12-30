@@ -86,6 +86,15 @@ struct PreviewLayoutTests {
         #expect(layout.imageSize.width == (PreviewLayout.maxImageSize.width * PreviewLayout.minScale).rounded(.down))
     }
 
+    @Test("A row or column that does not fit scrolls inside a panel that does", arguments: [DockEdge.bottom, .left])
+    func overflowScrolls(edge: DockEdge) {
+        let layout = PreviewLayout(count: 40, edge: edge, available: 1000)
+        let length = edge.isVertical ? layout.panelSize.height : layout.panelSize.width
+        #expect(length == 1000)
+        #expect(layout.scrolls)
+        #expect(!PreviewLayout(count: 2, edge: edge, available: 1000).scrolls)
+    }
+
     @Test("A side Dock stacks the tiles in a column")
     func sideDockColumn() {
         let layout = PreviewLayout(count: 2, edge: .left, available: 1200)

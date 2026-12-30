@@ -26,8 +26,13 @@ final class PreviewModel {
 @MainActor
 final class PreviewPanel: NSPanel {
     static let cornerRadius: CGFloat = 12
+    /// The distance of one mouse wheel line, about half a small tile.
+    private static let wheelLineWidth: CGFloat = 60
+
+    private let model: PreviewModel
 
     init(model: PreviewModel) {
+        self.model = model
         super.init(
             contentRect: .zero,
             styleMask: [.borderless, .nonactivatingPanel],
@@ -66,18 +71,53 @@ final class PreviewPanel: NSPanel {
 
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
+
+    /// A mouse wheel turns only vertically, so it moves a row of tiles that
+    /// does not fit the screen sideways.
+    override func sendEvent(_ event: NSEvent) {
+        guard event.type == .scrollWheel, model.layout.scrolls, !model.edge.isVertical,
+            event.scrollingDeltaX == 0, event.scrollingDeltaY != 0,
+            let scrollView = contentView.flatMap(Self.scrollView(in:))
+        else { return super.sendEvent(event) }
+        let clip = scrollView.contentView
+        let step = event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : Self.wheelLineWidth)
+        let end = max(0, (scrollView.documentView?.frame.width ?? 0) - clip.bounds.width)
+        clip.scroll(to: NSPoint(x: min(max(0, clip.bounds.minX - step), end), y: clip.bounds.minY))
+        scrollView.reflectScrolledClipView(clip)
+    }
+
+    private static func scrollView(in view: NSView) -> NSScrollView? {
+        if let found = view as? NSScrollView { return found }
+        return view.subviews.lazy.compactMap(scrollView(in:)).first
+    }
 }
 
 /// Window tiles in a row for a bottom Dock, in a column for a side Dock.
+/// They scroll when they do not fit the screen.
 struct PreviewGrid: View {
     let model: PreviewModel
 
     var body: some View {
+        Group {
+            if model.layout.scrolls {
+                ScrollView(model.edge.isVertical ? .vertical : .horizontal) { tiles }
+                    .scrollIndicators(.visible)
+                    .scrollIndicatorsFlash(trigger: model.windows)
+                    // Another app starts at its first window.
+                    .id(model.windows.first?.window.pid)
+            } else {
+                tiles
+            }
+        }
+        .frame(width: model.layout.panelSize.width, height: model.layout.panelSize.height)
+    }
+
+    private var tiles: some View {
         let stack =
             model.edge.isVertical
             ? AnyLayout(VStackLayout(spacing: PreviewLayout.spacing))
             : AnyLayout(HStackLayout(spacing: PreviewLayout.spacing))
-        stack {
+        return stack {
             ForEach(model.windows) { window in
                 PreviewTile(
                     window: window,
@@ -90,7 +130,6 @@ struct PreviewGrid: View {
             }
         }
         .padding(PreviewLayout.padding)
-        .frame(width: model.layout.panelSize.width, height: model.layout.panelSize.height)
     }
 }
 
